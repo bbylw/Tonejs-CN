@@ -115,6 +115,10 @@
   .seq-slider input[type='range']:hover::-webkit-slider-thumb,
   .docs-resources a:hover svg,
   .code-action:active:not(:disabled),
+  .preset-tab:active,
+  .octave-btn:active:not(:disabled),
+  .seq-cell:active,
+  .sculpt-preset:active,
   .marquee-toggle:active {
     transform: none;
   }

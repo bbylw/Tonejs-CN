@@ -12,7 +12,7 @@
 }
 
 .seq-console {
-  padding: clamp(16px, 2vw, 22px);
+  padding: clamp(16px, 2vw, 20px);
   border: 2px solid var(--ink);
   border-radius: var(--radius-console);
   background: linear-gradient(180deg, #12173c 0%, var(--surface-seq) 22%);
@@ -71,6 +71,9 @@
   border-color: var(--sun);
   background: var(--sun);
   color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 2px 0 rgba(0, 0, 0, 0.35);
 }
 
 .seq-custom-tag {
@@ -337,7 +340,7 @@
 
 .seq-row {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: 118px minmax(0, 1fr);
   align-items: center;
   gap: 14px;
 }
@@ -506,6 +509,10 @@
   background: rgba(250, 247, 239, 0.13);
 }
 
+.seq-cell:active {
+  transform: scale(0.95);
+}
+
 .seq-cell.is-active {
   border-color: color-mix(in srgb, var(--track-color) 82%, #fff);
   background: linear-gradient(
@@ -560,9 +567,9 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  padding: 15px;
+  padding: 14px;
   border: 1.5px solid rgba(250, 247, 239, 0.14);
-  border-radius: 20px;
+  border-radius: 16px;
   background: rgba(250, 247, 239, 0.04);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
@@ -610,7 +617,7 @@
   height: 74px;
   overflow: hidden;
   border: 1.5px solid #060811;
-  border-radius: 12px;
+  border-radius: 10px;
   background: radial-gradient(ellipse at 50% 45%, #152ad6 0%, var(--screen) 72%, #07137c 100%);
   box-shadow: inset 0 10px 24px rgba(4, 8, 56, 0.4);
 }
@@ -715,7 +722,7 @@
 @media (max-width: 720px) {
   .seq-console {
     padding: 13px;
-    border-radius: 24px;
+    border-radius: 22px;
     box-shadow: 6px 6px 0 var(--ink);
   }
 
@@ -770,6 +777,7 @@
   .seq-side {
     grid-template-columns: 1fr;
     gap: 10px;
+    border-radius: 14px;
   }
 
   .seq-side-label,

@@ -27,8 +27,8 @@
   --sun: #ffc53d;
   --mint: #2ee59d;
   --red: #f04438;
-  --radius-card: 22px;
-  --radius-console: 30px;
+  --radius-card: 18px;
+  --radius-console: 28px;
   --font-display: 'Bricolage Grotesque Variable', 'Noto Sans SC Variable', sans-serif;
   --font-sans: 'Noto Sans SC Variable', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'SFMono-Regular', Consolas, monospace;
@@ -469,7 +469,7 @@ ol {
   min-height: 32px;
   padding: 5px 11px;
   border: 1px solid rgba(242, 238, 226, 0.16);
-  border-radius: 9px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.06);
   color: rgba(242, 238, 226, 0.88);
   font-size: 12px;
@@ -820,7 +820,9 @@ ol {
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: var(--paper);
-  box-shadow: 0 3px 0 var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 3px 0 var(--ink);
   font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
@@ -833,17 +835,24 @@ ol {
 
 .audio-pill:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    0 4px 0 var(--ink);
 }
 
 .audio-pill:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 1px 0 var(--ink);
 }
 
 .audio-pill--running {
   background: var(--ink);
   color: var(--paper);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 3px 0 var(--ink);
 }
 
 .audio-pill--muted {
@@ -930,6 +939,8 @@ ol {
   overflow: hidden;
   overscroll-behavior: contain;
   background: rgba(13, 15, 20, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -960,7 +971,7 @@ ol {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 10px;
+  padding-bottom: 14px;
   border-bottom: 2px solid var(--ink);
 }
 
@@ -987,14 +998,18 @@ ol {
 
 .mobile-nav-link {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 16px;
-  padding: 16px 4px;
+  padding: 15px 6px;
   border-bottom: 1.5px solid var(--line);
+  border-radius: 10px;
   font-size: clamp(1.55rem, 6vw, 2.1rem);
   font-weight: 850;
   letter-spacing: -0.035em;
   line-height: 1.15;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .mobile-nav-link.is-active {
@@ -1003,12 +1018,23 @@ ol {
 
 .mobile-nav-index {
   flex: none;
+  padding: 3px 7px;
+  border-radius: 6px;
   color: var(--ink-55);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  line-height: 1.6;
+  line-height: 1.3;
   letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.mobile-nav-link.is-active .mobile-nav-index {
+  background: var(--blue);
+  color: var(--paper);
 }
 
 .mobile-menu-footer {

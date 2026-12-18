@@ -50,7 +50,8 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 8px 14px;
+  min-height: 34px;
+  padding: 5px 14px;
   border: 1.5px solid var(--ink);
   border-radius: 999px;
   background: var(--paper);
@@ -68,7 +69,10 @@
 }
 
 .hero-version {
-  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 12px;
   border: 1.5px dashed var(--ink-55);
   border-radius: 999px;
   color: var(--ink-55);
@@ -203,7 +207,7 @@
 
 .scope-deck {
   position: relative;
-  padding: 20px 20px 18px;
+  padding: 18px 18px 16px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-console);
   background: linear-gradient(165deg, rgba(255, 255, 255, 0.1) 0%, transparent 42%), var(--blue);
@@ -302,7 +306,7 @@
   height: clamp(232px, 24vw, 304px);
   overflow: hidden;
   border: 2px solid var(--ink);
-  border-radius: 20px;
+  border-radius: 14px;
   background: radial-gradient(ellipse at 50% 48%, #152ad6 0%, var(--screen) 66%, #07137c 100%);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.09),
@@ -590,8 +594,8 @@
   }
 
   .scope-deck {
-    padding: 15px 14px 14px;
-    border-radius: 24px;
+    padding: 14px;
+    border-radius: 22px;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.25),
       7px 7px 0 var(--ink);
@@ -608,7 +612,7 @@
 
   .scope-screen {
     height: 208px;
-    border-radius: 16px;
+    border-radius: 12px;
   }
 
   .scope-readouts {

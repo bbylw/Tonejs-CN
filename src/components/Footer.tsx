@@ -144,10 +144,7 @@ export function Footer() {
             </a>
           </nav>
         </div>
-        <p className="footer-disclaimer">
-          本站内容依据 Tone.js 官方 README 翻译整理。Tone.js 由 Yotam Mann 与社区贡献者共同打造。
-          页面使用 vite-plus、Tone.js 与 pnpm 构建。
-        </p>
+        <p className="footer-disclaimer">Tone.js 由 Yotam Mann 与社区贡献者共同打造。</p>
       </div>
     </footer>
   );

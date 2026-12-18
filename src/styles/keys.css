@@ -11,14 +11,15 @@
 
 .keys-console {
   min-width: 0;
-  padding: 20px;
+  padding: 18px;
   border: 2px solid var(--ink);
   border-radius: var(--radius-console);
-  background: linear-gradient(180deg, #181b22 0%, var(--ink) 18%);
+  background: linear-gradient(180deg, #1d212b 0%, #151820 26%, #12151c 100%);
   color: var(--paper);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    8px 8px 0 rgba(19, 21, 26, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 28px rgba(19, 21, 26, 0.12),
+    8px 8px 0 rgba(19, 21, 26, 0.26);
 }
 
 .keys-toolbar {
@@ -62,6 +63,10 @@
 .preset-tab:hover {
   border-color: rgba(250, 247, 239, 0.22);
   background: rgba(255, 255, 255, 0.08);
+}
+
+.preset-tab:active {
+  transform: translateY(1px);
 }
 
 .preset-tab.is-active {
@@ -138,7 +143,7 @@
   height: 112px;
   overflow: hidden;
   border: 2px solid #060811;
-  border-radius: 18px;
+  border-radius: 14px;
   background: radial-gradient(ellipse at 50% 45%, #152ad6 0%, var(--screen) 72%, #07137c 100%);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.09),
@@ -301,6 +306,10 @@
   color: var(--ink);
 }
 
+.octave-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
 .octave-btn:disabled {
   opacity: 0.28;
   cursor: not-allowed;
@@ -310,7 +319,7 @@
   overflow-x: auto;
   padding: 6px 6px 8px;
   border: 1.5px solid rgba(255, 255, 255, 0.07);
-  border-radius: 16px;
+  border-radius: 14px;
   background: #07090e;
   box-shadow: inset 0 5px 14px rgba(0, 0, 0, 0.65);
   scrollbar-width: thin;
@@ -524,7 +533,7 @@
 .keys-legend {
   padding: 18px 18px 16px;
   border: 2px solid var(--ink);
-  border-radius: 22px;
+  border-radius: var(--radius-card);
   background: var(--paper);
   box-shadow: 6px 6px 0 rgba(19, 21, 26, 0.16);
 }
@@ -621,7 +630,7 @@ kbd {
 @media (max-width: 640px) {
   .keys-console {
     padding: 13px;
-    border-radius: 24px;
+    border-radius: 22px;
     box-shadow: 6px 6px 0 rgba(19, 21, 26, 0.2);
   }
 
@@ -654,7 +663,7 @@ kbd {
 
   .keys-screen {
     height: 96px;
-    border-radius: 15px;
+    border-radius: 12px;
   }
 
   .screen-meta {
@@ -667,6 +676,10 @@ kbd {
 
   .keys-legend {
     padding: 16px 16px 14px;
+  }
+
+  .piano-scroll {
+    border-radius: 12px;
   }
 
   .piano {
