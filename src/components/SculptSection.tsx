@@ -19,6 +19,7 @@ import {
   type SculptPreset,
 } from '../audio/sculptPresets';
 import { CodeBlock } from './CodeBlock';
+import { ChevronRightIcon } from './icons';
 
 interface SculptGraph {
   synth: Tone.FMSynth;
@@ -302,7 +303,14 @@ export function SculptSection() {
   const padStyle = {
     '--px': `${(point.x * 100).toFixed(2)}%`,
     '--py': `${((1 - point.y) * 100).toFixed(2)}%`,
+    '--pad-accent': preset.color,
   } as CSSProperties;
+
+  const cutoffRatio =
+    Math.log(values.cutoff / preset.cutoffMin) / Math.log(preset.cutoffMax / preset.cutoffMin);
+  const qRatio = clamp01((values.q - 0.5) / 3.5);
+  const fmRatio = clamp01(values.fmIndex / preset.indexMax);
+  const delayRatio = clamp01(values.delayFeedback / 0.64);
 
   return (
     <section id="sculpt" className="section sculpt-section" aria-labelledby="sculpt-title">
@@ -437,17 +445,23 @@ export function SculptSection() {
                   <strong>FMSynth</strong>
                   <small>调制指数 {values.fmIndex.toFixed(1)}</small>
                 </div>
-                <span className="sculpt-flow-line" aria-hidden="true" />
+                <span className="sculpt-flow-line" aria-hidden="true">
+                  <ChevronRightIcon />
+                </span>
                 <div className="sculpt-node sculpt-node--filter">
                   <strong>Filter</strong>
                   <small>{values.cutoff.toLocaleString('en-US')} Hz</small>
                 </div>
-                <span className="sculpt-flow-line" aria-hidden="true" />
+                <span className="sculpt-flow-line" aria-hidden="true">
+                  <ChevronRightIcon />
+                </span>
                 <div className="sculpt-node sculpt-node--delay">
                   <strong>FeedbackDelay</strong>
                   <small>反馈 {Math.round(values.delayFeedback * 100)}%</small>
                 </div>
-                <span className="sculpt-flow-line" aria-hidden="true" />
+                <span className="sculpt-flow-line" aria-hidden="true">
+                  <ChevronRightIcon />
+                </span>
                 <div className="sculpt-node sculpt-node--out">
                   <strong>主输出</strong>
                   <small>Limiter</small>
@@ -461,22 +475,50 @@ export function SculptSection() {
                 <span>拖动坐标垫时更新</span>
               </div>
               <dl className="sculpt-values">
-                <div>
+                <div
+                  style={
+                    {
+                      '--meter-ratio': clamp01(cutoffRatio).toFixed(3),
+                      '--meter-color': '#ff5a36',
+                    } as CSSProperties
+                  }
+                >
                   <dt>滤波截止</dt>
                   <dd>
                     {values.cutoff.toLocaleString('en-US')}
                     <small>Hz</small>
                   </dd>
                 </div>
-                <div>
+                <div
+                  style={
+                    {
+                      '--meter-ratio': qRatio.toFixed(3),
+                      '--meter-color': '#e04f2e',
+                    } as CSSProperties
+                  }
+                >
                   <dt>共振 Q</dt>
                   <dd>{values.q.toFixed(1)}</dd>
                 </div>
-                <div>
+                <div
+                  style={
+                    {
+                      '--meter-ratio': fmRatio.toFixed(3),
+                      '--meter-color': '#1f3bff',
+                    } as CSSProperties
+                  }
+                >
                   <dt>FM 调制</dt>
                   <dd>{values.fmIndex.toFixed(1)}</dd>
                 </div>
-                <div>
+                <div
+                  style={
+                    {
+                      '--meter-ratio': delayRatio.toFixed(3),
+                      '--meter-color': '#d99800',
+                    } as CSSProperties
+                  }
+                >
                   <dt>延迟反馈</dt>
                   <dd>
                     {Math.round(values.delayFeedback * 100)}

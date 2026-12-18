@@ -104,4 +104,22 @@
   .sculpt-puck {
     transition: none;
   }
+
+  .scope-deck:hover,
+  .footer-deck:hover,
+  .seq-slider input[type='range']:hover::-webkit-slider-thumb,
+  .docs-resources a:hover svg,
+  .code-action:active:not(:disabled),
+  .marquee-toggle:active {
+    transform: none;
+  }
+
+  .marquee-toggle:active {
+    transform: translateY(-50%);
+  }
+
+  .sculpt-pad.is-held::before,
+  .sculpt-flow.is-live .sculpt-flow-line {
+    animation: none;
+  }
 }

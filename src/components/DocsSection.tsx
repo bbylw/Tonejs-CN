@@ -1,6 +1,7 @@
 import { useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { runDocDemo } from '../audio/docsDemos';
 import { CodeBlock } from './CodeBlock';
+import { AlertIcon, ArrowUpRightIcon, InfoIcon } from './icons';
 
 const TOC = [
   { id: 'doc-install', num: '01', label: '安装' },
@@ -155,7 +156,10 @@ function Callout({
 }) {
   return (
     <div className={`doc-callout doc-callout--${tone}`}>
-      <strong className="doc-callout-title">{title}</strong>
+      <strong className="doc-callout-title">
+        {tone === 'warn' ? <AlertIcon /> : <InfoIcon />}
+        <span>{title}</span>
+      </strong>
       <div className="doc-callout-body">{children}</div>
     </div>
   );
@@ -253,16 +257,20 @@ export function DocsSection() {
             <div className="docs-resources">
               <span className="docs-resources-title">官方资源</span>
               <a href="https://tonejs.github.io/docs/" target="_blank" rel="noreferrer">
-                API 文档
+                <span>API 文档</span>
+                <ArrowUpRightIcon />
               </a>
               <a href="https://tonejs.github.io/examples/" target="_blank" rel="noreferrer">
-                在线示例
+                <span>在线示例</span>
+                <ArrowUpRightIcon />
               </a>
               <a href="https://github.com/Tonejs/Tone.js" target="_blank" rel="noreferrer">
-                GitHub 仓库
+                <span>GitHub 仓库</span>
+                <ArrowUpRightIcon />
               </a>
               <a href="https://github.com/Tonejs/Tone.js/wiki" target="_blank" rel="noreferrer">
-                Tone.js Wiki
+                <span>Tone.js Wiki</span>
+                <ArrowUpRightIcon />
               </a>
             </div>
           </aside>

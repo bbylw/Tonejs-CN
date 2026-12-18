@@ -476,9 +476,19 @@ export function KeysSection() {
             <div className="keys-screen">
               <Scope className="keys-screen-canvas" color="#FFE6A8" grid area lineWidth={2.2} />
               <div className="keys-screen-overlay">
-                <span className="screen-tag" title={screenText}>
-                  {screenText}
-                </span>
+                {activeList.length > 0 ? (
+                  <div className="screen-notes" aria-label={screenText}>
+                    {activeList.map((note) => (
+                      <span key={note} className="screen-note-chip">
+                        {note}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="screen-tag" title={screenText}>
+                    {screenText}
+                  </span>
+                )}
                 <span className="screen-meta">{preset.engineLabel}</span>
               </div>
             </div>
@@ -517,12 +527,13 @@ export function KeysSection() {
                   {KEYBOARD_WHITE_KEYS.map(({ semi, computerKey }) => {
                     const note = noteFromSemi(octave, semi);
                     const active = activeNotes.has(note);
+                    const isRoot = semi % 12 === 0;
                     const keyLabel = computerKey === ';' ? ';' : computerKey.toUpperCase();
                     return (
                       <button
                         key={semi}
                         {...makeKeyProps(note, keyLabel)}
-                        className={`piano-key piano-key--white${active ? ' is-active' : ''}`}
+                        className={`piano-key piano-key--white${isRoot ? ' is-root' : ''}${active ? ' is-active' : ''}`}
                       >
                         <span className="key-hint">{keyLabel}</span>
                         <span className="key-name">{note}</span>

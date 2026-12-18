@@ -3,7 +3,7 @@ import { engine } from '../audio/engine';
 import { playOverture } from '../audio/motifs';
 import { useEngine } from '../hooks/useEngine';
 import { copyText } from '../lib/clipboard';
-import { ArrowDownIcon, PlayIcon, ReplayIcon, WaveMark } from './icons';
+import { ArrowDownIcon, CheckIcon, CopyIcon, PlayIcon, ReplayIcon, WaveMark } from './icons';
 import { Scope } from './Scope';
 
 const FOOTER_LINKS = [
@@ -79,7 +79,12 @@ export function Footer() {
                 <code>
                   <span aria-hidden="true">$</span> pnpm add tone
                 </code>
-                <button type="button" onClick={handleCopy}>
+                <button
+                  type="button"
+                  className={copied === 'copied' ? 'is-copied' : undefined}
+                  onClick={handleCopy}
+                >
+                  {copied === 'copied' ? <CheckIcon /> : <CopyIcon />}
                   {copied === 'copied' ? (
                     '已复制'
                   ) : copied === 'failed' ? (
@@ -98,6 +103,10 @@ export function Footer() {
           </div>
 
           <div className="footer-deck" aria-hidden="true">
+            <span className="deck-bolt deck-bolt--tl" />
+            <span className="deck-bolt deck-bolt--tr" />
+            <span className="deck-bolt deck-bolt--bl" />
+            <span className="deck-bolt deck-bolt--br" />
             <div className="footer-deck-head">
               <span>
                 <span className={`led${running ? ' is-on' : ''}`} />

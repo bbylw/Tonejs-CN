@@ -484,7 +484,13 @@ export function RhythmSection() {
                                 aria-pressed={active}
                                 aria-label={`${meta.name}，第 ${step + 1} 步${noteText}`}
                                 onClick={() => toggleCell(meta.id, step)}
-                              />
+                              >
+                                {typeof cell === 'string' ? (
+                                  <span className="seq-cell-note" aria-hidden="true">
+                                    {cell}
+                                  </span>
+                                ) : null}
+                              </button>
                             );
                           })}
                         </div>
@@ -498,7 +504,9 @@ export function RhythmSection() {
             <aside className="seq-side" aria-label="播放状态">
               <div className="seq-side-label">当前步</div>
               <div className="seq-step-readout" aria-live="off">
-                <span>{currentStep >= 0 ? String(currentStep + 1).padStart(2, '0') : '--'}</span>
+                <span className={currentStep >= 0 ? undefined : 'is-idle'}>
+                  {currentStep >= 0 ? String(currentStep + 1).padStart(2, '0') : '00'}
+                </span>
                 <small>/ 16</small>
               </div>
               <div className="seq-side-screen">

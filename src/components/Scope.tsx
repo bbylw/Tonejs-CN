@@ -85,7 +85,7 @@ export function Scope({
       if (grid) {
         ctx.save();
         ctx.lineWidth = 1;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
         for (let i = 1; i < 10; i += 1) {
           const x = Math.round((cssWidth / 10) * i) + 0.5;
           ctx.beginPath();
@@ -93,10 +93,29 @@ export function Scope({
           ctx.lineTo(x, cssHeight - 8);
           ctx.stroke();
         }
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
         ctx.setLineDash([3, 6]);
         ctx.beginPath();
         ctx.moveTo(0, centerY + 0.5);
         ctx.lineTo(cssWidth, centerY + 0.5);
+        ctx.stroke();
+        // 示波器中心刻度线，增加仪器校准感
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(255, 232, 168, 0.22)';
+        const midX = Math.round(cssWidth / 2) + 0.5;
+        for (let i = 1; i < 20; i += 1) {
+          if (i === 10) continue;
+          const tx = Math.round((cssWidth / 20) * i) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(tx, centerY - 2.5);
+          ctx.lineTo(tx, centerY + 2.5);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(midX - 4, Math.round(cssHeight * 0.25) + 0.5);
+        ctx.lineTo(midX + 4, Math.round(cssHeight * 0.25) + 0.5);
+        ctx.moveTo(midX - 4, Math.round(cssHeight * 0.75) + 0.5);
+        ctx.lineTo(midX + 4, Math.round(cssHeight * 0.75) + 0.5);
         ctx.stroke();
         ctx.restore();
       }

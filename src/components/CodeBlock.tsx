@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { copyText } from '../lib/clipboard';
 import { tokenizeCode, type CodeLanguage } from '../lib/highlight';
-import { PlayIcon } from './icons';
+import { CheckIcon, CopyIcon, PlayIcon } from './icons';
 
 interface CodeBlockProps {
   code: string;
@@ -64,7 +64,13 @@ export function CodeBlock({
       className={`code-card${compact ? ' code-card--compact' : ''}${className ? ` ${className}` : ''}`}
     >
       <div className="code-head">
-        <span className="code-label">{codeLabel}</span>
+        <span className="code-label">
+          <span
+            className={`code-lang-dot${language === 'bash' ? ' code-lang-dot--bash' : ''}`}
+            aria-hidden="true"
+          />
+          {codeLabel}
+        </span>
         <div className="code-actions">
           {onRun ? (
             <button
@@ -78,7 +84,12 @@ export function CodeBlock({
               <span>{running ? '播放中' : runLabel}</span>
             </button>
           ) : null}
-          <button type="button" className="code-action" onClick={handleCopy}>
+          <button
+            type="button"
+            className={`code-action${copyState === 'copied' ? ' is-copied' : copyState === 'failed' ? ' is-failed' : ''}`}
+            onClick={handleCopy}
+          >
+            {copyState === 'copied' ? <CheckIcon /> : <CopyIcon />}
             <span aria-live="polite">{copyLabel}</span>
           </button>
         </div>

@@ -25,10 +25,10 @@
 .footer-cta-copy h2 {
   margin-bottom: 20px;
   color: var(--paper);
-  font-size: clamp(2.5rem, 5vw, 4.7rem);
+  font-size: clamp(2.35rem, 4.6vw, 4.4rem);
   font-weight: 900;
-  line-height: 1.03;
-  letter-spacing: -0.05em;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
 }
 
 .footer-cta-copy p {
@@ -105,37 +105,68 @@
 }
 
 .footer-install button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-height: 40px;
   padding: 8px 13px;
+  border: 1px solid rgba(250, 247, 239, 0.14);
   border-radius: 10px;
   background: rgba(250, 247, 239, 0.12);
   color: var(--paper);
   font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
-  transition: background-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.footer-install button svg {
+  flex: none;
+  font-size: 0.95em;
 }
 
 .footer-install button:hover {
   background: rgba(250, 247, 239, 0.22);
 }
 
+.footer-install button.is-copied {
+  border-color: rgba(46, 229, 157, 0.48);
+  background: rgba(46, 229, 157, 0.18);
+  color: #8fffd2;
+}
+
 .footer-cta-copy .footer-note {
   margin-bottom: 0;
-  color: rgba(250, 247, 239, 0.6);
+  color: rgba(250, 247, 239, 0.7);
   font-size: 12.5px;
   line-height: 1.65;
 }
 
 .footer-deck {
+  position: relative;
   min-width: 0;
-  padding: 18px;
+  padding: 18px 18px 16px;
   border: 2px solid #000;
   border-radius: 28px;
-  background: var(--blue);
-  box-shadow: 10px 10px 0 #000;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.1) 0%, transparent 42%), var(--blue);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    10px 10px 0 #000;
   color: var(--paper);
-  transform: rotate(-1.2deg);
+  transform: rotate(-0.75deg);
+  transition:
+    transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.footer-deck:hover {
+  transform: rotate(0deg) translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    12px 12px 0 #000;
 }
 
 .footer-deck-head {
@@ -143,8 +174,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 2px 4px 12px;
-  color: rgba(250, 247, 239, 0.86);
+  padding: 2px 6px 12px;
+  color: rgba(250, 247, 239, 0.92);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -156,7 +187,7 @@
 }
 
 .footer-deck-head > span:last-child {
-  color: rgba(250, 247, 239, 0.66);
+  color: rgba(255, 252, 240, 0.82);
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 700;
@@ -164,7 +195,7 @@
 }
 
 .footer-deck-head .led {
-  background: rgba(250, 247, 239, 0.3);
+  background: rgba(250, 247, 239, 0.36);
 }
 
 .footer-screen {
@@ -173,7 +204,10 @@
   overflow: hidden;
   border: 2px solid #000;
   border-radius: 18px;
-  background: var(--screen);
+  background: radial-gradient(ellipse at 50% 48%, #152ad6 0%, var(--screen) 66%, #07137c 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 18px 40px rgba(5, 10, 70, 0.4);
 }
 
 .footer-screen-canvas {
@@ -259,7 +293,7 @@
 
 .footer-disclaimer {
   max-width: 68em;
-  color: rgba(250, 247, 239, 0.56);
+  color: rgba(250, 247, 239, 0.66);
   font-size: 12px;
   line-height: 1.75;
 }
@@ -303,8 +337,14 @@
   .footer-deck {
     padding: 13px;
     border-radius: 22px;
-    box-shadow: 6px 6px 0 #000;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      6px 6px 0 #000;
     transform: none;
+  }
+
+  .footer-deck .deck-bolt {
+    display: none;
   }
 
   .footer-screen {

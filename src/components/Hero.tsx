@@ -103,6 +103,10 @@ export function Hero() {
 
         <div className="hero-visual">
           <div className="scope-deck">
+            <span className="deck-bolt deck-bolt--tl" aria-hidden="true" />
+            <span className="deck-bolt deck-bolt--tr" aria-hidden="true" />
+            <span className="deck-bolt deck-bolt--bl" aria-hidden="true" />
+            <span className="deck-bolt deck-bolt--br" aria-hidden="true" />
             <div className="scope-head">
               <span className="scope-head-title">
                 <span className={`led${status === 'running' ? ' is-on' : ''}`} aria-hidden="true" />
