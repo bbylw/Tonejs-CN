@@ -55,7 +55,7 @@ export function Hero() {
           <div className="hero-badge-row">
             <span className="hero-badge">
               <span className="badge-dot" aria-hidden="true" />
-              Web Audio 框架 · 中文互动站
+              Web Audio 框架 · 交互式音乐
             </span>
             <span className="hero-version">Tone.js v15</span>
           </div>
@@ -89,7 +89,7 @@ export function Hero() {
               <span>{startLabel}</span>
             </button>
             <a className="btn btn-ghost" href="#docs">
-              翻阅中文手册
+              翻阅手册
             </a>
           </div>
 

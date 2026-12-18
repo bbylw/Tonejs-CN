@@ -224,7 +224,7 @@ export function DocsSection() {
         <div className="docs-header">
           <span className="module-pill module-pill--ink">
             <span className="module-pill-num">04</span>
-            中文手册
+            使用手册
           </span>
           <h2 id="docs-title">
             从第一行代码，
@@ -233,7 +233,7 @@ export function DocsSection() {
           </h2>
           <p>
             以下内容根据 Tone.js 官方 README
-            翻译整理，代码示例保留原意、注释译为中文。你可以先在上面玩一圈，
+            翻译整理，代码示例保留原意、注释已翻译。你可以先在上面玩一圈，
             再回来查每一块积木的用法；标着「试听」的代码块可以直接在浏览器里响起来。
           </p>
         </div>

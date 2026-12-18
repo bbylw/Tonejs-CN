@@ -2,7 +2,7 @@
   "name": "tonejs-cn",
   "version": "1.0.0",
   "private": true,
-  "description": "Tone.js 中文互动站 —— 在浏览器里演奏、编排与雕刻声音",
+  "description": "Tone.js 互动体验网站 —— 在浏览器里演奏、编排与雕刻声音",
   "type": "module",
   "scripts": {
     "dev": "vp dev",
@@ -28,5 +28,5 @@
     "typescript": "^7.1.2",
     "vite-plus": "^1.11.1"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.30.1"
 }

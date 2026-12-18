@@ -10,7 +10,7 @@ const NAV_ITEMS = [
   { id: 'keys', label: '琴键' },
   { id: 'rhythm', label: '节奏' },
   { id: 'sculpt', label: '声音雕塑' },
-  { id: 'docs', label: '中文手册' },
+  { id: 'docs', label: '手册' },
 ];
 
 function AudioPill({ full = false }: { full?: boolean }) {
@@ -113,15 +113,9 @@ export function Header() {
     <>
       <header className="site-header">
         <div className="container header-inner">
-          <a
-            className="brand"
-            href="#top"
-            aria-label="Tone.js 中文站，回到顶部"
-            onClick={closeMenu}
-          >
+          <a className="brand" href="#top" aria-label="Tone.js，回到顶部" onClick={closeMenu}>
             <WaveMark className="brand-mark" />
             <span className="brand-word">Tone.js</span>
-            <span className="brand-cn">中文站</span>
           </a>
 
           <nav className="desktop-nav" aria-label="主导航">

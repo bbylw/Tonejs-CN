@@ -111,9 +111,9 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <a className="footer-brand" href="#top" aria-label="回到 Tone.js 中文站顶部">
+          <a className="footer-brand" href="#top" aria-label="回到页面顶部">
             <WaveMark className="footer-mark" />
-            <span>Tone.js 中文站</span>
+            <span>Tone.js</span>
           </a>
           <nav className="footer-links" aria-label="相关链接">
             {FOOTER_LINKS.map((link) => (
@@ -128,8 +128,8 @@ export function Footer() {
           </nav>
         </div>
         <p className="footer-disclaimer">
-          本站是 Tone.js 的中文学习与互动展示站，内容依据官方 README 翻译整理。Tone.js 由 Yotam Mann
-          与社区贡献者共同打造。页面使用 vite-plus、Tone.js 与 pnpm 构建。
+          本站内容依据 Tone.js 官方 README 翻译整理。Tone.js 由 Yotam Mann 与社区贡献者共同打造。
+          页面使用 vite-plus、Tone.js 与 pnpm 构建。
         </p>
       </div>
     </footer>
