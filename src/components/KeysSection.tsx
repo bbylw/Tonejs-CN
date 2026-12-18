@@ -8,17 +8,17 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import * as Tone from 'tone';
 import { engine } from '../audio/engine';
 import {
   KEYBOARD_PRESETS,
   formatTriggerCall,
   type KeyboardPresetId,
 } from '../audio/keyboardPresets';
+import { getLoadedTone, loadTone, type ToneModule } from '../audio/toneLoader';
 import { useEngine } from '../hooks/useEngine';
 import { KEYBOARD_BLACK_KEYS, KEYBOARD_WHITE_KEYS, noteFromSemi, sortNotes } from '../lib/notes';
 import { CodeBlock } from './CodeBlock';
-import { PlayIcon } from './icons';
+import { PlayIcon, StopIcon } from './icons';
 import { Scope } from './Scope';
 
 type SampleState = 'idle' | 'loading' | 'ready' | 'error';
@@ -47,6 +47,7 @@ interface KeyboardChain {
 }
 
 function createKeyboardChain(
+  Tone: ToneModule,
   kind: KeyboardPresetId,
   onSampleState?: (state: SampleState) => void,
 ): KeyboardChain {
@@ -123,11 +124,13 @@ export function KeysSection() {
   const [activeNotes, setActiveNotes] = useState<Set<string>>(() => new Set());
   const [sampleState, setSampleState] = useState<SampleState>('idle');
   const [inView, setInView] = useState(false);
+  const [demoPlaying, setDemoPlaying] = useState(false);
 
   const sectionRef = useRef<HTMLElement>(null);
   const chainRef = useRef<KeyboardChain | null>(null);
   const pressedRef = useRef<Set<string>>(new Set());
   const soundingRef = useRef<Set<string>>(new Set());
+  const pointerNoteMapRef = useRef<Map<number, string>>(new Map());
   const demoTimersRef = useRef<Set<number>>(new Set());
   const sampleTokenRef = useRef(0);
   const sampleStateRef = useRef<SampleState>('idle');
@@ -162,16 +165,19 @@ export function KeysSection() {
     chain.extras.forEach((node) => node.dispose());
   }, []);
 
-  const ensureChain = useCallback((): KeyboardChain => {
-    if (chainRef.current?.kind === presetId) return chainRef.current;
-    disposeChain();
-    const token = sampleTokenRef.current;
-    const chain = createKeyboardChain(presetId, (state) => {
-      if (token === sampleTokenRef.current) setSampleState(state);
-    });
-    chainRef.current = chain;
-    return chain;
-  }, [disposeChain, presetId]);
+  const ensureChain = useCallback(
+    (Tone: ToneModule): KeyboardChain => {
+      if (chainRef.current?.kind === presetId) return chainRef.current;
+      disposeChain();
+      const token = sampleTokenRef.current;
+      const chain = createKeyboardChain(Tone, presetId, (state) => {
+        if (token === sampleTokenRef.current) setSampleState(state);
+      });
+      chainRef.current = chain;
+      return chain;
+    },
+    [disposeChain, presetId],
+  );
 
   const clearDemoTimers = useCallback(() => {
     demoTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -179,6 +185,7 @@ export function KeysSection() {
   }, []);
 
   const clearHeldNotes = useCallback(() => {
+    pointerNoteMapRef.current.clear();
     pressedRef.current.clear();
     soundingRef.current.clear();
     setActiveNotes(new Set());
@@ -189,17 +196,25 @@ export function KeysSection() {
     }
   }, []);
 
-  // 采样器需要提前开始加载，因此选中时立即准备乐器链
+  const startSamplerPrefetch = useCallback(() => {
+    const token = sampleTokenRef.current;
+    setSampleState('loading');
+    void loadTone()
+      .then((Tone) => {
+        if (token !== sampleTokenRef.current || chainRef.current) return;
+        ensureChain(Tone);
+      })
+      .catch((error) => {
+        console.error(error);
+        if (token === sampleTokenRef.current) setSampleState('error');
+      });
+  }, [ensureChain]);
+
+  // 采样器需要提前开始加载，因此选中时按需加载 Tone 并准备乐器链
   useEffect(() => {
     if (presetId !== 'sampler' || chainRef.current) return;
-    setSampleState('loading');
-    try {
-      ensureChain();
-    } catch (error) {
-      console.error(error);
-      setSampleState('error');
-    }
-  }, [ensureChain, presetId]);
+    startSamplerPrefetch();
+  }, [presetId, startSamplerPrefetch]);
 
   // 卸载时释放全部音频节点，避免 HMR 或路由切换留下重复乐器
   useEffect(() => {
@@ -224,9 +239,12 @@ export function KeysSection() {
       }
       if (!pressedRef.current.has(note)) return;
 
+      const Tone = getLoadedTone();
+      if (!Tone) return;
+
       let chain: KeyboardChain;
       try {
-        chain = ensureChain();
+        chain = ensureChain(Tone);
       } catch (error) {
         console.error(error);
         return;
@@ -251,7 +269,51 @@ export function KeysSection() {
     }
   }, []);
 
-  // 只有当琴键区域出现在视口中时，电脑键盘才接管发声
+  const releasePointer = useCallback(
+    (pointerId: number) => {
+      const heldNote = pointerNoteMapRef.current.get(pointerId);
+      if (!heldNote) return;
+      pointerNoteMapRef.current.delete(pointerId);
+      const stillHeldByOtherPointer = Array.from(pointerNoteMapRef.current.values()).includes(
+        heldNote,
+      );
+      if (!stillHeldByOtherPointer) {
+        releaseNote(heldNote);
+      }
+    },
+    [releaseNote],
+  );
+
+  // 确保指针在琴键外抬起或取消时不会遗留卡键
+  useEffect(() => {
+    const handleWindowPointerEnd = (event: PointerEvent) => {
+      if (pointerNoteMapRef.current.has(event.pointerId)) {
+        releasePointer(event.pointerId);
+      }
+    };
+    window.addEventListener('pointerup', handleWindowPointerEnd);
+    window.addEventListener('pointercancel', handleWindowPointerEnd);
+    return () => {
+      window.removeEventListener('pointerup', handleWindowPointerEnd);
+      window.removeEventListener('pointercancel', handleWindowPointerEnd);
+    };
+  }, [releasePointer]);
+
+  const changeOctave = useCallback(
+    (delta: number) => {
+      setOctave((prev) => {
+        const next = Math.min(5, Math.max(3, prev + delta));
+        if (next === prev) return prev;
+        clearDemoTimers();
+        setDemoPlaying(false);
+        clearHeldNotes();
+        return next;
+      });
+    },
+    [clearDemoTimers, clearHeldNotes],
+  );
+
+  // 只有当琴键区域出现在视口中时，电脑键盘才接管发声与八度切换
   useEffect(() => {
     if (!inView) return;
 
@@ -268,7 +330,18 @@ export function KeysSection() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTypingTarget(event.target)) return;
-      const semi = keyMap.get(event.key.toLowerCase());
+      const key = event.key.toLowerCase();
+      if (key === 'z') {
+        event.preventDefault();
+        changeOctave(-1);
+        return;
+      }
+      if (key === 'x') {
+        event.preventDefault();
+        changeOctave(1);
+        return;
+      }
+      const semi = keyMap.get(key);
       if (semi === undefined) return;
       event.preventDefault();
       void pressNote(noteFromSemi(octave, semi));
@@ -281,6 +354,7 @@ export function KeysSection() {
     };
 
     const handleBlur = () => {
+      pointerNoteMapRef.current.clear();
       Array.from(pressedRef.current).forEach((note) => releaseNote(note));
     };
 
@@ -294,7 +368,7 @@ export function KeysSection() {
       window.removeEventListener('blur', handleBlur);
       handleBlur();
     };
-  }, [inView, octave, pressNote, releaseNote]);
+  }, [changeOctave, inView, octave, pressNote, releaseNote]);
 
   const preset = useMemo(
     () => KEYBOARD_PRESETS.find((item) => item.id === presetId) ?? KEYBOARD_PRESETS[0],
@@ -305,18 +379,20 @@ export function KeysSection() {
     if (nextId === presetId) return;
     sampleTokenRef.current += 1;
     clearDemoTimers();
+    setDemoPlaying(false);
     clearHeldNotes();
     disposeChain();
     setPresetId(nextId);
     setSampleState(nextId === 'sampler' ? 'loading' : 'idle');
   };
 
-  const changeOctave = (delta: number) => {
-    const next = Math.min(5, Math.max(3, octave + delta));
-    if (next === octave) return;
+  const retrySampler = () => {
+    sampleTokenRef.current += 1;
     clearDemoTimers();
+    setDemoPlaying(false);
     clearHeldNotes();
-    setOctave(next);
+    disposeChain();
+    startSamplerPrefetch();
   };
 
   const scheduleHighlight = (note: string, startMs: number, holdMs: number) => {
@@ -334,13 +410,26 @@ export function KeysSection() {
     demoTimersRef.current.add(endId);
   };
 
+  const stopDemo = useCallback(() => {
+    clearDemoTimers();
+    clearHeldNotes();
+    setDemoPlaying(false);
+  }, [clearDemoTimers, clearHeldNotes]);
+
   const handleDemo = async () => {
+    if (demoPlaying) {
+      stopDemo();
+      return;
+    }
+
     const okay = await engine.start();
     if (!okay) return;
+    const Tone = getLoadedTone();
+    if (!Tone) return;
 
     let chain: KeyboardChain;
     try {
-      chain = ensureChain();
+      chain = ensureChain(Tone);
     } catch (error) {
       console.error(error);
       return;
@@ -348,6 +437,7 @@ export function KeysSection() {
     if (chain.kind === 'sampler' && sampleStateRef.current !== 'ready') return;
 
     clearDemoTimers();
+    setDemoPlaying(true);
     const now = Tone.now() + 0.08;
     const melodySemis = [4, 7, 11, 12, 11, 7, 4, 2];
     melodySemis.forEach((semi, index) => {
@@ -362,6 +452,30 @@ export function KeysSection() {
       chain.instrument.triggerAttackRelease(note, 1.05, now + 1.66, 0.7);
       scheduleHighlight(note, 1660, 1000);
     });
+
+    const endTimer = window.setTimeout(() => {
+      demoTimersRef.current.delete(endTimer);
+      setDemoPlaying(false);
+    }, 2750);
+    demoTimersRef.current.add(endTimer);
+  };
+
+  const handlePianoPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    const currentNote = pointerNoteMapRef.current.get(event.pointerId);
+    if (!currentNote) return;
+
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const keyButton = hit?.closest<HTMLButtonElement>('[data-note]');
+    const nextNote = keyButton?.dataset.note;
+    if (!nextNote || nextNote === currentNote) return;
+
+    pointerNoteMapRef.current.set(event.pointerId, nextNote);
+    const stillHeldByOtherPointer = Array.from(pointerNoteMapRef.current.values()).includes(
+      currentNote,
+    );
+    if (!stillHeldByOtherPointer) releaseNote(currentNote);
+    void pressNote(nextNote);
   };
 
   const activeList = useMemo(() => sortNotes(Array.from(activeNotes)), [activeNotes]);
@@ -373,28 +487,27 @@ export function KeysSection() {
   const isSampler = presetId === 'sampler';
   const samplerLoading = isSampler && sampleState === 'loading';
   const samplerFailed = isSampler && sampleState === 'error';
-  const demoDisabled = samplerLoading || samplerFailed;
+  const demoDisabled = !demoPlaying && (samplerLoading || samplerFailed);
 
   let screenText = '等待触键';
   if (activeList.length > 0) screenText = activeList.join('  +  ');
   else if (samplerLoading) screenText = '采样钢琴加载中…';
-  else if (samplerFailed) screenText = '采样加载失败，请刷新页面重试';
+  else if (samplerFailed) screenText = '采样加载失败';
 
-  const makeKeyProps = (note: string, keyLabel: string) => ({
+  const makeKeyProps = (note: string) => ({
     type: 'button' as const,
+    'data-note': note,
     onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
-      event.preventDefault();
-      try {
-        event.currentTarget.setPointerCapture(event.pointerId);
-      } catch {
-        // 某些浏览器在合成事件中不支持捕获
+      if (event.pointerType !== 'touch') {
+        event.preventDefault();
       }
+      pointerNoteMapRef.current.set(event.pointerId, note);
       void pressNote(note);
     },
-    onPointerUp: () => releaseNote(note),
-    onPointerCancel: () => releaseNote(note),
-    onLostPointerCapture: () => releaseNote(note),
+    onPointerUp: (event: ReactPointerEvent<HTMLButtonElement>) => releasePointer(event.pointerId),
+    onPointerCancel: (event: ReactPointerEvent<HTMLButtonElement>) =>
+      releasePointer(event.pointerId),
     onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
@@ -408,7 +521,6 @@ export function KeysSection() {
       }
     },
     onContextMenu: (event: ReactMouseEvent<HTMLButtonElement>) => event.preventDefault(),
-    'aria-label': `${note}，电脑按键 ${keyLabel}`,
   });
 
   return (
@@ -434,7 +546,7 @@ export function KeysSection() {
           <p className="section-lead">
             同一排琴键，背后可以换四种发声方式：三角波合成器、FM
             电钢、拨弦合成，以及只用五个采样就铺满键盘的
-            Tone.Sampler。用鼠标、触屏，或者直接敲电脑键盘。
+            Tone.Sampler。用鼠标滑奏、触屏，或者直接敲电脑键盘。
           </p>
         </div>
 
@@ -463,13 +575,19 @@ export function KeysSection() {
               </div>
               <button
                 type="button"
-                className="keys-demo-btn"
+                className={`keys-demo-btn${demoPlaying ? ' is-playing' : ''}`}
                 onClick={handleDemo}
                 disabled={demoDisabled}
-                title={demoDisabled ? '采样加载完成后即可试听' : '自动弹一小段旋律'}
+                title={
+                  demoPlaying
+                    ? '停止当前示范旋律'
+                    : demoDisabled
+                      ? '采样加载完成后即可试听'
+                      : '自动弹一小段旋律'
+                }
               >
-                <PlayIcon />
-                <span>听一段示范</span>
+                {demoPlaying ? <StopIcon /> : <PlayIcon />}
+                <span>{demoPlaying ? '停止示范' : '听一段示范'}</span>
               </button>
             </div>
 
@@ -485,9 +603,16 @@ export function KeysSection() {
                     ))}
                   </div>
                 ) : (
-                  <span className="screen-tag" title={screenText}>
-                    {screenText}
-                  </span>
+                  <div className="screen-tag-group">
+                    <span className="screen-tag" title={screenText}>
+                      {screenText}
+                    </span>
+                    {samplerFailed ? (
+                      <button type="button" className="screen-retry-btn" onClick={retrySampler}>
+                        重试
+                      </button>
+                    ) : null}
+                  </div>
                 )}
                 <span className="screen-meta">{preset.engineLabel}</span>
               </div>
@@ -522,7 +647,13 @@ export function KeysSection() {
             </div>
 
             <div className="piano-scroll" tabIndex={0} role="region" aria-label="钢琴键盘">
-              <div className="piano">
+              <div
+                className="piano"
+                onPointerMove={handlePianoPointerMove}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== 'touch') releasePointer(event.pointerId);
+                }}
+              >
                 <div className="piano-whites">
                   {KEYBOARD_WHITE_KEYS.map(({ semi, computerKey }) => {
                     const note = noteFromSemi(octave, semi);
@@ -532,7 +663,7 @@ export function KeysSection() {
                     return (
                       <button
                         key={semi}
-                        {...makeKeyProps(note, keyLabel)}
+                        {...makeKeyProps(note)}
                         className={`piano-key piano-key--white${isRoot ? ' is-root' : ''}${active ? ' is-active' : ''}`}
                       >
                         <span className="key-hint">{keyLabel}</span>
@@ -548,11 +679,12 @@ export function KeysSection() {
                   return (
                     <button
                       key={semi}
-                      {...makeKeyProps(note, keyLabel)}
+                      {...makeKeyProps(note)}
                       className={`piano-key piano-key--black${active ? ' is-active' : ''}`}
                       style={{ left: `${left}%` }}
                     >
                       <span className="key-hint">{keyLabel}</span>
+                      <span className="visually-hidden"> {note}</span>
                     </button>
                   );
                 })}
@@ -582,9 +714,17 @@ export function KeysSection() {
                     ))}
                   </span>
                 </li>
+                <li>
+                  <span className="legend-label">八度</span>
+                  <span className="kbd-row">
+                    <kbd>Z</kbd>
+                    <kbd>X</kbd>
+                  </span>
+                </li>
               </ul>
               <p>
-                只要琴键区域出现在屏幕里，电脑键盘就会自动接管。也可以用鼠标或手指直接按，按住不放就能持续发声。
+                琴键出现在屏幕里时，电脑键盘自动接管，按 Z / X
+                切换八度。也可以按住鼠标横向滑奏，或直接用手指轻点演奏。
               </p>
               <span className="keys-engine-state">
                 <span

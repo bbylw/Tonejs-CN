@@ -28,6 +28,7 @@ export function Hero() {
   const snapshot = useEngine();
   const { status } = snapshot;
   const [starting, setStarting] = useState(false);
+  const [scopeMode, setScopeMode] = useState<'waveform' | 'fft'>('waveform');
 
   const handleStart = async () => {
     if (starting) return;
@@ -96,6 +97,7 @@ export function Hero() {
           <p
             className={`hero-hint${status === 'error' ? ' is-error' : ''}`}
             role={status === 'error' ? 'alert' : undefined}
+            aria-live={status === 'error' ? undefined : 'polite'}
           >
             {hint}
           </p>
@@ -117,9 +119,33 @@ export function Hero() {
             </div>
 
             <div className="scope-screen">
-              <Scope className="scope-canvas" color="#FFE4A0" grid area lineWidth={2.6} />
+              <Scope
+                className="scope-canvas"
+                color="#FFE4A0"
+                grid
+                area
+                lineWidth={2.6}
+                mode={scopeMode}
+              />
               <div className="scope-overlay">
-                <span className="scope-chip">实时波形</span>
+                <div className="scope-mode-toggle" role="group" aria-label="示波器显示模式">
+                  <button
+                    type="button"
+                    className={`scope-mode-btn${scopeMode === 'waveform' ? ' is-active' : ''}`}
+                    aria-pressed={scopeMode === 'waveform'}
+                    onClick={() => setScopeMode('waveform')}
+                  >
+                    波形
+                  </button>
+                  <button
+                    type="button"
+                    className={`scope-mode-btn${scopeMode === 'fft' ? ' is-active' : ''}`}
+                    aria-pressed={scopeMode === 'fft'}
+                    onClick={() => setScopeMode('fft')}
+                  >
+                    频谱
+                  </button>
+                </div>
                 <span className={`scope-state scope-state--${status}`}>{STATUS_LABEL[status]}</span>
               </div>
             </div>

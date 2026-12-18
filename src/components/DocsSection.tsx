@@ -1,4 +1,10 @@
-import { useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react';
 import { runDocDemo } from '../audio/docsDemos';
 import { CodeBlock } from './CodeBlock';
 import { AlertIcon, ArrowUpRightIcon, InfoIcon } from './icons';
@@ -191,9 +197,27 @@ export function DocsSection() {
   const playHello = async () => {
     await runDocDemo('hello');
   };
+  const playAttackRelease = async () => {
+    await runDocDemo('attackRelease');
+  };
   const playArp = async () => {
     await runDocDemo('arp');
   };
+  const playTransport = async () => {
+    await runDocDemo('transport');
+  };
+  const playPoly = async () => {
+    await runDocDemo('poly');
+  };
+  const playSignal = async () => {
+    await runDocDemo('signal');
+  };
+
+  const activeIndex = Math.max(
+    0,
+    TOC.findIndex((item) => item.id === activeId),
+  );
+  const tocProgress = TOC.length > 1 ? activeIndex / (TOC.length - 1) : 1;
 
   const handleTocClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     const details = event.currentTarget.closest('details');
@@ -251,7 +275,19 @@ export function DocsSection() {
         <div className="docs-layout">
           <aside className="docs-sidebar">
             <nav className="docs-toc" aria-label="手册目录">
-              <span className="docs-toc-title">目录</span>
+              <div className="docs-toc-head">
+                <span className="docs-toc-title">目录</span>
+                <span className="docs-toc-count">
+                  {String(activeIndex + 1).padStart(2, '0')} / {TOC.length}
+                </span>
+              </div>
+              <div
+                className="docs-toc-progress"
+                aria-hidden="true"
+                style={{ '--toc-progress': tocProgress.toFixed(3) } as CSSProperties}
+              >
+                <span />
+              </div>
               <ol>{renderTocLinks('docs-toc-link')}</ol>
             </nav>
             <div className="docs-resources">
@@ -338,7 +374,12 @@ export function DocsSection() {
                   <code>triggerAttack</code> 开始一个音符（音量开始上升）；
                   <code>triggerRelease</code> 让音量回到 0，也就是“松开琴键”（note off）。
                 </p>
-                <CodeBlock code={CODE_ATTACK_RELEASE} label="attack-and-release.js" />
+                <CodeBlock
+                  code={CODE_ATTACK_RELEASE}
+                  label="attack-and-release.js"
+                  onRun={playAttackRelease}
+                  runLabel="试听"
+                />
                 <h4>triggerAttackRelease</h4>
                 <p>
                   <code>triggerAttackRelease</code> 是 <code>triggerAttack</code> 与{' '}
@@ -482,7 +523,12 @@ export function DocsSection() {
                   多个事件和片段可以沿着 Transport 排列并保持同步。<code>Tone.Loop</code>{' '}
                   是创建循环回调最简单的方式，可以安排它何时开始、何时停止。
                 </p>
-                <CodeBlock code={CODE_TRANSPORT} label="transport-and-loops.js" />
+                <CodeBlock
+                  code={CODE_TRANSPORT}
+                  label="transport-and-loops.js"
+                  onRun={playTransport}
+                  runLabel="试听"
+                />
                 <Callout tone="note" title="把 time 交给采样时钟">
                   <p>
                     JavaScript
@@ -508,7 +554,12 @@ export function DocsSection() {
                   它会自动处理声部分配，让你一次传入多个音符。API 与单音合成器类似，只是{' '}
                   <code>triggerRelease</code> 必须传入一个音符或音符数组。
                 </p>
-                <CodeBlock code={CODE_POLY} label="poly-synth.js" />
+                <CodeBlock
+                  code={CODE_POLY}
+                  label="poly-synth.js"
+                  onRun={playPoly}
+                  runLabel="试听"
+                />
                 <div className="doc-chips" aria-label="Tone.js 常见乐器">
                   {[
                     'Synth',
@@ -594,7 +645,12 @@ export function DocsSection() {
                   例如，<code>Oscillator</code> 上的 <code>frequency</code> 参数就是一个 Signal，
                   你可以让它在两个频率之间平滑地滑音。
                 </p>
-                <CodeBlock code={CODE_SIGNAL} label="signal-ramp.js" />
+                <CodeBlock
+                  code={CODE_SIGNAL}
+                  label="signal-ramp.js"
+                  onRun={playSignal}
+                  runLabel="试听"
+                />
                 <p>
                   拖动「声音雕塑」的坐标垫时，<code>filter.frequency.rampTo(...)</code> 与{' '}
                   <code>delay.feedback.rampTo(...)</code> 正在后台连续改写参数。
@@ -682,7 +738,7 @@ export function DocsSection() {
                   </li>
                   <li>
                     <a
-                      href="http://webaudio.github.io/web-audio-api/"
+                      href="https://webaudio.github.io/web-audio-api/"
                       target="_blank"
                       rel="noreferrer"
                     >
@@ -691,7 +747,7 @@ export function DocsSection() {
                   </li>
                   <li>
                     <a
-                      href="http://www.soundonsound.com/sos/may99/articles/synthsec.htm"
+                      href="https://www.soundonsound.com/sos/may99/articles/synthsec.htm"
                       target="_blank"
                       rel="noreferrer"
                     >

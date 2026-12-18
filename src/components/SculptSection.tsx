@@ -8,7 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import * as Tone from 'tone';
+import type * as ToneType from 'tone';
 import { engine } from '../audio/engine';
 import {
   DEFAULT_SCULPT_POINT,
@@ -18,13 +18,14 @@ import {
   type SculptPoint,
   type SculptPreset,
 } from '../audio/sculptPresets';
+import { getLoadedTone, loadTone, type ToneModule } from '../audio/toneLoader';
 import { CodeBlock } from './CodeBlock';
 import { ChevronRightIcon } from './icons';
 
 interface SculptGraph {
-  synth: Tone.FMSynth;
-  filter: Tone.Filter;
-  delay: Tone.FeedbackDelay;
+  synth: ToneType.FMSynth;
+  filter: ToneType.Filter;
+  delay: ToneType.FeedbackDelay;
 }
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -33,9 +34,9 @@ const roundPoint = (value: number) => Math.round(clamp01(value) * 1000) / 1000;
 function applyValues(
   preset: SculptPreset,
   point: SculptPoint,
-  filter: Tone.Filter,
-  delay: Tone.FeedbackDelay,
-  synth: Tone.FMSynth | null,
+  filter: ToneType.Filter,
+  delay: ToneType.FeedbackDelay,
+  synth: ToneType.FMSynth | null,
   ramp: number,
 ): void {
   const values = computeSculptValues(preset, point);
@@ -48,10 +49,11 @@ function applyValues(
 }
 
 function createSculptSynth(
+  Tone: ToneModule,
   preset: SculptPreset,
   point: SculptPoint,
-  destination: Tone.Filter,
-): Tone.FMSynth {
+  destination: ToneType.Filter,
+): ToneType.FMSynth {
   const values = computeSculptValues(preset, point);
   const synth = new Tone.FMSynth({
     harmonicity: preset.harmonicity,
@@ -83,16 +85,16 @@ export function SculptSection() {
   const [held, setHeld] = useState(false);
 
   const padRef = useRef<HTMLDivElement>(null);
-  const filterRef = useRef<Tone.Filter | null>(null);
-  const delayRef = useRef<Tone.FeedbackDelay | null>(null);
-  const synthRef = useRef<Tone.FMSynth | null>(null);
+  const filterRef = useRef<ToneType.Filter | null>(null);
+  const delayRef = useRef<ToneType.FeedbackDelay | null>(null);
+  const synthRef = useRef<ToneType.FMSynth | null>(null);
   const presetRef = useRef<SculptPreset>(initialPreset);
   const pointRef = useRef<SculptPoint>(DEFAULT_SCULPT_POINT);
   const heldRef = useRef(false);
   const attackedRef = useRef(false);
   const activePointerRef = useRef<number | null>(null);
 
-  const ensureGraph = useCallback((): SculptGraph => {
+  const ensureGraph = useCallback((Tone: ToneModule): SculptGraph => {
     if (!filterRef.current) {
       const filter = new Tone.Filter(1860, 'lowpass', -24);
       const delay = new Tone.FeedbackDelay({
@@ -106,7 +108,12 @@ export function SculptSection() {
       delayRef.current = delay;
     }
     if (!synthRef.current) {
-      synthRef.current = createSculptSynth(presetRef.current, pointRef.current, filterRef.current);
+      synthRef.current = createSculptSynth(
+        Tone,
+        presetRef.current,
+        pointRef.current,
+        filterRef.current,
+      );
     }
     const graph: SculptGraph = {
       synth: synthRef.current,
@@ -127,11 +134,14 @@ export function SculptSection() {
     }
   }, []);
 
-  const attackSynth = useCallback(() => {
-    const graph = ensureGraph();
-    graph.synth.triggerAttack(presetRef.current.note, undefined, 0.78);
-    attackedRef.current = true;
-  }, [ensureGraph]);
+  const attackSynth = useCallback(
+    (Tone: ToneModule) => {
+      const graph = ensureGraph(Tone);
+      graph.synth.triggerAttack(presetRef.current.note, undefined, 0.78);
+      attackedRef.current = true;
+    },
+    [ensureGraph],
+  );
 
   useEffect(() => {
     return () => {
@@ -181,8 +191,10 @@ export function SculptSection() {
       return;
     }
     if (!heldRef.current) return;
+    const Tone = getLoadedTone();
+    if (!Tone) return;
     try {
-      attackSynth();
+      attackSynth(Tone);
     } catch (error) {
       console.error('FMSynth 启动失败', error);
       heldRef.current = false;
@@ -270,16 +282,16 @@ export function SculptSection() {
       oldSynth.dispose();
     }
 
-    let graph: SculptGraph;
-    try {
-      graph = ensureGraph();
-    } catch (error) {
-      console.error('FMSynth 重建失败', error);
-      return;
-    }
-    applyValues(preset, pointRef.current, graph.filter, graph.delay, graph.synth, 0.03);
-
-    if (heldRef.current) {
+    const loadedTone = getLoadedTone();
+    if (heldRef.current && loadedTone) {
+      let graph: SculptGraph;
+      try {
+        graph = ensureGraph(loadedTone);
+      } catch (error) {
+        console.error('FMSynth 重建失败', error);
+        return;
+      }
+      applyValues(preset, pointRef.current, graph.filter, graph.delay, graph.synth, 0.03);
       graph.synth.triggerAttack(preset.note, undefined, 0.78);
       attackedRef.current = true;
       return;
@@ -288,7 +300,17 @@ export function SculptSection() {
     void (async () => {
       const okay = await engine.start();
       if (!okay || heldRef.current || presetRef.current.id !== preset.id) return;
-      const readyGraph = ensureGraph();
+      const Tone = await loadTone();
+      if (heldRef.current || presetRef.current.id !== preset.id) return;
+      const readyGraph = ensureGraph(Tone);
+      applyValues(
+        preset,
+        pointRef.current,
+        readyGraph.filter,
+        readyGraph.delay,
+        readyGraph.synth,
+        0.03,
+      );
       readyGraph.synth.triggerAttackRelease(preset.note, 0.85, Tone.now() + 0.04, 0.7);
     })();
   };
@@ -357,8 +379,12 @@ export function SculptSection() {
               <div className="sculpt-pad-grid" aria-hidden="true" />
               <div className="sculpt-pad-top">
                 <div className="sculpt-pad-tags">
-                  <span>X 明亮度</span>
-                  <span>Y 空间感</span>
+                  <span>
+                    X 明亮度 <b>{Math.round(point.x * 100)}%</b>
+                  </span>
+                  <span>
+                    Y 空间感 <b>{Math.round(point.y * 100)}%</b>
+                  </span>
                 </div>
                 <span className={`sculpt-pad-state${held ? ' is-live' : ''}`}>
                   {held ? '正在发声' : '按住这里'}

@@ -6,8 +6,9 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
-import * as Tone from 'tone';
+import type * as ToneType from 'tone';
 import { engine } from '../audio/engine';
 import {
   DEFAULT_BASS_NOTE,
@@ -22,25 +23,49 @@ import {
   type RhythmPreset,
   type RhythmTrackId,
 } from '../audio/rhythmPatterns';
+import { getLoadedTone, type ToneModule } from '../audio/toneLoader';
 import { useEngine } from '../hooks/useEngine';
-import { DiceIcon, PlayIcon, StopIcon, TrashIcon } from './icons';
+import { DiceIcon, PlayIcon, ReplayIcon, StopIcon, TrashIcon } from './icons';
 import { Scope } from './Scope';
 
 interface RhythmNodes {
-  kick: Tone.MembraneSynth;
-  snare: Tone.NoiseSynth;
-  snareFilter: Tone.Filter;
-  hat: Tone.NoiseSynth;
-  hatFilter: Tone.Filter;
-  bass: Tone.MonoSynth;
-  pluck: Tone.PolySynth<Tone.FMSynth>;
-  pluckDelay: Tone.FeedbackDelay;
+  kick: ToneType.MembraneSynth;
+  snare: ToneType.NoiseSynth;
+  snareFilter: ToneType.Filter;
+  hat: ToneType.NoiseSynth;
+  hatFilter: ToneType.Filter;
+  bass: ToneType.MonoSynth;
+  pluck: ToneType.PolySynth<ToneType.FMSynth>;
+  pluckDelay: ToneType.FeedbackDelay;
 }
 
 const GROUPS = [0, 1, 2, 3];
 const BEATS_PER_GROUP = [0, 1, 2, 3];
 
-function createRhythmNodes(): RhythmNodes {
+const INITIAL_MUTED: Record<RhythmTrackId, boolean> = {
+  kick: false,
+  snare: false,
+  hat: false,
+  bass: false,
+  pluck: false,
+};
+
+function hasAnyActiveCell(pattern: RhythmPattern): boolean {
+  return (
+    pattern.kick.some(Boolean) ||
+    pattern.snare.some(Boolean) ||
+    pattern.hat.some(Boolean) ||
+    pattern.bass.some((cell) => cell !== null) ||
+    pattern.pluck.some((cell) => cell !== null)
+  );
+}
+
+function isCellActive(pattern: RhythmPattern, track: RhythmTrackId, step: number): boolean {
+  const cell = pattern[track][step];
+  return typeof cell === 'boolean' ? cell : cell !== null;
+}
+
+function createRhythmNodes(Tone: ToneModule): RhythmNodes {
   const kick = new Tone.MembraneSynth({
     volume: -4,
     pitchDecay: 0.05,
@@ -109,22 +134,22 @@ export function RhythmSection() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
   const [currentStep, setCurrentStep] = useState(-1);
+  const [mutedTracks, setMutedTracks] = useState<Record<RhythmTrackId, boolean>>(INITIAL_MUTED);
+  const [undoPattern, setUndoPattern] = useState<RhythmPattern | null>(null);
 
   const nodesRef = useRef<RhythmNodes | null>(null);
   const patternRef = useRef<RhythmPattern>(clonePattern(initialPreset.pattern));
+  const mutedTracksRef = useRef<Record<RhythmTrackId, boolean>>({ ...INITIAL_MUTED });
   const bpmRef = useRef(initialPreset.bpm);
   const swingRef = useRef(initialPreset.swing);
   const stepRef = useRef(0);
   const repeatIdRef = useRef<number | null>(null);
-  const timersRef = useRef<Set<number>>(new Set());
+  const playSessionRef = useRef(0);
   const isPlayingRef = useRef(false);
+  const paintRef = useRef<{ track: RhythmTrackId; value: boolean; pointerId: number } | null>(null);
+  const suppressClickRef = useRef(false);
 
-  const clearTimers = useCallback(() => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current.clear();
-  }, []);
-
-  const triggerStep = useCallback((time: number) => {
+  const triggerStep = useCallback((Tone: ToneModule, time: number) => {
     if (!isPlayingRef.current) return;
     const nodes = nodesRef.current;
     if (!nodes) return;
@@ -132,56 +157,76 @@ export function RhythmSection() {
     const step = stepRef.current % STEP_COUNT;
     stepRef.current = step + 1;
     const current = patternRef.current;
+    const muted = mutedTracksRef.current;
 
-    if (current.kick[step]) nodes.kick.triggerAttackRelease('C1', '8n', time, 0.92);
-    if (current.snare[step]) nodes.snare.triggerAttackRelease('16n', time, 0.7);
-    if (current.hat[step]) nodes.hat.triggerAttackRelease('32n', time, 0.5);
+    if (!muted.kick && current.kick[step]) nodes.kick.triggerAttackRelease('C1', '8n', time, 0.92);
+    if (!muted.snare && current.snare[step]) nodes.snare.triggerAttackRelease('16n', time, 0.7);
+    if (!muted.hat && current.hat[step]) nodes.hat.triggerAttackRelease('32n', time, 0.5);
 
     const bassNote = current.bass[step];
-    if (bassNote) nodes.bass.triggerAttackRelease(bassNote, '16n', time, 0.82);
+    if (!muted.bass && bassNote) nodes.bass.triggerAttackRelease(bassNote, '16n', time, 0.82);
 
     const pluckNote = current.pluck[step];
-    if (pluckNote) nodes.pluck.triggerAttackRelease(pluckNote, '16n', time, 0.52);
+    if (!muted.pluck && pluckNote) nodes.pluck.triggerAttackRelease(pluckNote, '16n', time, 0.52);
 
-    const delay = Math.max(0, (time - Tone.now()) * 1000);
-    const timer = window.setTimeout(() => {
-      timersRef.current.delete(timer);
-      if (isPlayingRef.current) setCurrentStep(step);
-    }, delay);
-    timersRef.current.add(timer);
+    const session = playSessionRef.current;
+    Tone.getDraw().schedule(() => {
+      if (isPlayingRef.current && playSessionRef.current === session) {
+        setCurrentStep(step);
+      }
+    }, time);
   }, []);
 
-  const ensureSetup = useCallback(() => {
-    if (!nodesRef.current) {
-      nodesRef.current = createRhythmNodes();
-    }
-    const transport = Tone.getTransport();
-    transport.bpm.value = bpmRef.current;
-    transport.timeSignature = 4;
-    transport.swing = swingRef.current;
-    transport.swingSubdivision = '8n';
-    if (repeatIdRef.current === null) {
-      repeatIdRef.current = transport.scheduleRepeat((time) => triggerStep(time), '16n', 0);
-    }
-    return transport;
-  }, [triggerStep]);
+  const ensureSetup = useCallback(
+    (Tone: ToneModule) => {
+      if (!nodesRef.current) {
+        nodesRef.current = createRhythmNodes(Tone);
+      }
+      const transport = Tone.getTransport();
+      transport.bpm.value = bpmRef.current;
+      transport.timeSignature = 4;
+      transport.swing = swingRef.current;
+      transport.swingSubdivision = '8n';
+      if (repeatIdRef.current === null) {
+        repeatIdRef.current = transport.scheduleRepeat((time) => triggerStep(Tone, time), '16n', 0);
+      }
+      return transport;
+    },
+    [triggerStep],
+  );
+
+  // 结束拖拽涂抹状态
+  useEffect(() => {
+    const endPaint = () => {
+      paintRef.current = null;
+    };
+    window.addEventListener('pointerup', endPaint);
+    window.addEventListener('pointercancel', endPaint);
+    return () => {
+      window.removeEventListener('pointerup', endPaint);
+      window.removeEventListener('pointercancel', endPaint);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
       isPlayingRef.current = false;
-      clearTimers();
-      const transport = Tone.getTransport();
-      transport.stop();
-      try {
-        transport.position = 0;
-      } catch {
-        // Transport 可能在卸载过程中已被重置
+      playSessionRef.current += 1;
+      const Tone = getLoadedTone();
+      if (Tone) {
+        const transport = Tone.getTransport();
+        transport.stop();
+        try {
+          transport.position = 0;
+        } catch {
+          // Transport 可能在卸载过程中已被重置
+        }
+        if (repeatIdRef.current !== null) {
+          transport.clear(repeatIdRef.current);
+          repeatIdRef.current = null;
+        }
+        transport.swing = 0;
       }
-      if (repeatIdRef.current !== null) {
-        transport.clear(repeatIdRef.current);
-        repeatIdRef.current = null;
-      }
-      transport.swing = 0;
       const nodes = nodesRef.current;
       nodesRef.current = null;
       if (nodes) {
@@ -190,22 +235,25 @@ export function RhythmSection() {
         );
       }
     };
-  }, [clearTimers]);
+  }, []);
 
   const stopPlayback = useCallback(() => {
     isPlayingRef.current = false;
-    const transport = Tone.getTransport();
-    transport.stop();
-    try {
-      transport.position = 0;
-    } catch {
-      // 忽略停止时的位置异常
+    playSessionRef.current += 1;
+    const Tone = getLoadedTone();
+    if (Tone) {
+      const transport = Tone.getTransport();
+      transport.stop();
+      try {
+        transport.position = 0;
+      } catch {
+        // 忽略停止时的位置异常
+      }
     }
-    clearTimers();
     stepRef.current = 0;
     setCurrentStep(-1);
     setIsPlaying(false);
-  }, [clearTimers]);
+  }, []);
 
   const handleToggle = async () => {
     if (isPlayingRef.current) {
@@ -217,13 +265,15 @@ export function RhythmSection() {
     try {
       const okay = await engine.start();
       if (!okay) return;
-      const transport = ensureSetup();
+      const Tone = getLoadedTone();
+      if (!Tone) return;
+      const transport = ensureSetup(Tone);
       transport.stop();
       transport.position = 0;
       transport.bpm.value = bpmRef.current;
       transport.swing = swingRef.current;
       stepRef.current = 0;
-      clearTimers();
+      playSessionRef.current += 1;
       setCurrentStep(-1);
       isPlayingRef.current = true;
       transport.start('+0.05');
@@ -241,7 +291,8 @@ export function RhythmSection() {
     const next = Math.min(170, Math.max(72, Math.round(value)));
     bpmRef.current = next;
     setBpm(next);
-    if (nodesRef.current) {
+    const Tone = getLoadedTone();
+    if (Tone && nodesRef.current) {
       Tone.getTransport().bpm.value = next;
     }
   };
@@ -250,7 +301,8 @@ export function RhythmSection() {
     const next = Math.min(0.6, Math.max(0, value));
     swingRef.current = next;
     setSwing(next);
-    if (nodesRef.current) {
+    const Tone = getLoadedTone();
+    if (Tone && nodesRef.current) {
       Tone.getTransport().swing = next;
     }
   };
@@ -260,22 +312,57 @@ export function RhythmSection() {
     patternRef.current = nextPattern;
     setPattern(nextPattern);
     setActivePresetId(preset.id);
+    setUndoPattern(null);
     updateBpm(preset.bpm);
     updateSwing(preset.swing);
   };
 
-  const toggleCell = (track: RhythmTrackId, step: number) => {
+  const setCell = (track: RhythmTrackId, step: number, active: boolean) => {
+    if (isCellActive(patternRef.current, track, step) === active) return;
     const next = clonePattern(patternRef.current);
     if (track === 'kick' || track === 'snare' || track === 'hat') {
-      next[track][step] = !next[track][step];
+      next[track][step] = active;
     } else if (track === 'bass') {
-      next.bass[step] = next.bass[step] ? null : DEFAULT_BASS_NOTE;
+      next.bass[step] = active ? DEFAULT_BASS_NOTE : null;
     } else {
-      next.pluck[step] = next.pluck[step] ? null : PLUCK_DEFAULTS[step % PLUCK_DEFAULTS.length];
+      next.pluck[step] = active ? PLUCK_DEFAULTS[step % PLUCK_DEFAULTS.length] : null;
     }
     patternRef.current = next;
     setPattern(next);
     setActivePresetId(null);
+    setUndoPattern(null);
+  };
+
+  const toggleCell = (track: RhythmTrackId, step: number) => {
+    setCell(track, step, !isCellActive(patternRef.current, track, step));
+  };
+
+  const toggleMute = (track: RhythmTrackId) => {
+    const nextMuted = {
+      ...mutedTracksRef.current,
+      [track]: !mutedTracksRef.current[track],
+    };
+    mutedTracksRef.current = nextMuted;
+    setMutedTracks(nextMuted);
+  };
+
+  const handleCellPointerDown = (
+    event: ReactPointerEvent<HTMLButtonElement>,
+    track: RhythmTrackId,
+    step: number,
+  ) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    event.preventDefault();
+    const nextActive = !isCellActive(patternRef.current, track, step);
+    suppressClickRef.current = true;
+    paintRef.current = { track, value: nextActive, pointerId: event.pointerId };
+    setCell(track, step, nextActive);
+  };
+
+  const handleCellPointerEnter = (track: RhythmTrackId, step: number) => {
+    const paint = paintRef.current;
+    if (!paint || paint.track !== track) return;
+    setCell(track, step, paint.value);
   };
 
   const handleRandom = () => {
@@ -283,13 +370,25 @@ export function RhythmSection() {
     patternRef.current = next;
     setPattern(next);
     setActivePresetId(null);
+    setUndoPattern(null);
   };
 
   const handleClear = () => {
+    if (hasAnyActiveCell(patternRef.current)) {
+      setUndoPattern(clonePattern(patternRef.current));
+    }
     const next = emptyPattern();
     patternRef.current = next;
     setPattern(next);
     setActivePresetId(null);
+  };
+
+  const handleUndoClear = () => {
+    if (!undoPattern) return;
+    const restored = clonePattern(undoPattern);
+    patternRef.current = restored;
+    setPattern(restored);
+    setUndoPattern(null);
   };
 
   const activePreset = useMemo(
@@ -326,7 +425,7 @@ export function RhythmSection() {
               在一个十六分音符的回调里，把底鼓、军鼓、踩镲、贝斯和拨弦排进网格，剩下的交给它准时触发。
             </p>
             <p className="rhythm-tip">
-              点亮或熄灭格子，改写这段循环；也可以换一个预设，或者掷一次骰子。
+              点按或拖动连续涂抹格子；点轨道名可静音，清空后也能随时撤销。
             </p>
           </div>
         </div>
@@ -413,6 +512,16 @@ export function RhythmSection() {
               </div>
 
               <div className="seq-tools">
+                {undoPattern ? (
+                  <button
+                    type="button"
+                    className="seq-tool-btn seq-tool-btn--undo"
+                    onClick={handleUndoClear}
+                  >
+                    <ReplayIcon />
+                    <span>撤销清空</span>
+                  </button>
+                ) : null}
                 <button type="button" className="seq-tool-btn" onClick={handleRandom}>
                   <DiceIcon />
                   <span>随机编排</span>
@@ -431,7 +540,7 @@ export function RhythmSection() {
             <div className="seq-grid-scroll" tabIndex={0} role="region" aria-label="十六步音序网格">
               <div className="seq-grid">
                 <div className="seq-row seq-row--head" aria-hidden="true">
-                  <div className="seq-track-head seq-track-head--empty">轨道</div>
+                  <div className="seq-track-head seq-track-head--empty">轨道 · 静音</div>
                   <div className="seq-groups">
                     {GROUPS.map((group) => (
                       <div className="seq-group" key={group}>
@@ -453,51 +562,71 @@ export function RhythmSection() {
                   </div>
                 </div>
 
-                {TRACK_META.map((meta) => (
-                  <div
-                    className="seq-row"
-                    key={meta.id}
-                    style={{ '--track-color': meta.color } as CSSProperties}
-                  >
-                    <div className="seq-track-head">
-                      <span className="seq-track-dot" aria-hidden="true" />
-                      <span className="seq-track-names">
-                        <strong>{meta.name}</strong>
-                        <small>{meta.code}</small>
-                      </span>
+                {TRACK_META.map((meta) => {
+                  const muted = mutedTracks[meta.id];
+                  return (
+                    <div
+                      className={`seq-row${muted ? ' is-muted' : ''}`}
+                      key={meta.id}
+                      style={{ '--track-color': meta.color } as CSSProperties}
+                    >
+                      <button
+                        type="button"
+                        className={`seq-track-head seq-track-btn${muted ? ' is-muted' : ''}`}
+                        aria-pressed={muted}
+                        title={muted ? '点击恢复此轨道' : '点击静音此轨道'}
+                        onClick={() => toggleMute(meta.id)}
+                      >
+                        <span className="seq-track-dot" aria-hidden="true" />
+                        <span className="seq-track-names">
+                          <strong>{meta.name}</strong>
+                          <small>{muted ? '已静音' : meta.code}</small>
+                        </span>
+                        <span className="visually-hidden">，静音轨道</span>
+                      </button>
+                      <div className="seq-groups">
+                        {GROUPS.map((group) => (
+                          <div className="seq-group" key={group}>
+                            {BEATS_PER_GROUP.map((beat) => {
+                              const step = group * 4 + beat;
+                              const cell = pattern[meta.id][step];
+                              const active = typeof cell === 'boolean' ? cell : cell !== null;
+                              const noteText = typeof cell === 'string' ? `，${cell}` : '';
+                              return (
+                                <button
+                                  key={step}
+                                  type="button"
+                                  className={`seq-cell${active ? ' is-active' : ''}${
+                                    currentStep === step ? ' is-current' : ''
+                                  }`}
+                                  aria-pressed={active}
+                                  aria-label={`${meta.name}，第 ${step + 1} 步${noteText}`}
+                                  onPointerDown={(event) =>
+                                    handleCellPointerDown(event, meta.id, step)
+                                  }
+                                  onPointerEnter={() => handleCellPointerEnter(meta.id, step)}
+                                  onClick={() => {
+                                    if (suppressClickRef.current) {
+                                      suppressClickRef.current = false;
+                                      return;
+                                    }
+                                    toggleCell(meta.id, step);
+                                  }}
+                                >
+                                  {typeof cell === 'string' ? (
+                                    <span className="seq-cell-note" aria-hidden="true">
+                                      {cell}
+                                    </span>
+                                  ) : null}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <div className="seq-groups">
-                      {GROUPS.map((group) => (
-                        <div className="seq-group" key={group}>
-                          {BEATS_PER_GROUP.map((beat) => {
-                            const step = group * 4 + beat;
-                            const cell = pattern[meta.id][step];
-                            const active = typeof cell === 'boolean' ? cell : cell !== null;
-                            const noteText = typeof cell === 'string' ? `，${cell}` : '';
-                            return (
-                              <button
-                                key={step}
-                                type="button"
-                                className={`seq-cell${active ? ' is-active' : ''}${
-                                  currentStep === step ? ' is-current' : ''
-                                }`}
-                                aria-pressed={active}
-                                aria-label={`${meta.name}，第 ${step + 1} 步${noteText}`}
-                                onClick={() => toggleCell(meta.id, step)}
-                              >
-                                {typeof cell === 'string' ? (
-                                  <span className="seq-cell-note" aria-hidden="true">
-                                    {cell}
-                                  </span>
-                                ) : null}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -524,8 +653,8 @@ export function RhythmSection() {
                 </span>
               </div>
               <p className="seq-side-note">
-                每个回调都会收到精确的 <code>time</code> 参数，所有音符都用它来安排发声，而不是依赖
-                JavaScript 定时器的近似值。
+                每个回调都会收到精确的 <code>time</code> 参数，并交给 <code>Tone.getDraw()</code>{' '}
+                同步刷新播放头，避免定时器漂移。
               </p>
               <span
                 className="seq-glow-hint"

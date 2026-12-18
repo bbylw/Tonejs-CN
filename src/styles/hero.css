@@ -339,18 +339,51 @@
   pointer-events: none;
 }
 
-.scope-chip {
+.scope-mode-toggle {
   display: inline-flex;
   align-items: center;
-  padding: 5px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
-  background: rgba(8, 16, 90, 0.55);
-  color: #fff3d0;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  backdrop-filter: blur(4px);
+  background: rgba(8, 16, 90, 0.62);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.scope-mode-btn {
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: rgba(255, 246, 222, 0.86);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.scope-mode-btn:hover:not(.is-active) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.scope-mode-btn.is-active {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.scope-mode-btn:focus-visible {
+  outline: 2px solid var(--sun);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .scope-mode-btn {
+    min-height: 36px;
+    padding: 5px 12px;
+  }
 }
 
 .scope-state {

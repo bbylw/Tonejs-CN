@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { prefetchTone } from './audio/toneLoader';
 import { DocsSection } from './components/DocsSection';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -8,6 +10,10 @@ import { RhythmSection } from './components/RhythmSection';
 import { SculptSection } from './components/SculptSection';
 
 export default function App() {
+  useEffect(() => {
+    prefetchTone();
+  }, []);
+
   return (
     <div className="site">
       <a className="skip-link" href="#hero-title">

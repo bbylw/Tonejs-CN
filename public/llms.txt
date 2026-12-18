@@ -1,0 +1,18 @@
+# Tone.js · 把浏览器变成乐器
+
+> Tone.js 中文互动体验网站：在浏览器里弹奏复音合成器与采样器、编排十六步节奏音序器、通过 XY 控制垫实时雕刻声音，并阅读整理自 Tone.js 官方 README 的完整中文使用手册。
+
+## 核心互动模块
+
+- [序曲与主输出示波器](https://tonejs.ndjp.net/#top): 唤醒 Web Audio 音频引擎并播放开场动机，支持实时波形（Waveform）与频谱（FFT）模式切换。
+- [即兴演奏 · 琴键工作台](https://tonejs.ndjp.net/#keys): 内置三角波合成器、FM 电钢、拨弦合成与本地采样 `Tone.Sampler` 四种音色，支持鼠标滑奏、触屏与电脑键盘（A–; 白键，W–P 黑键，Z/X 切换八度）。
+- [节奏引擎 · 十六步音序器](https://tonejs.ndjp.net/#rhythm): 基于 `Tone.Transport` 与 `Tone.getDraw()` 的五轨十六步鼓机与旋律循环，支持速度/摇摆调节、拖拽涂抹、单轨静音、随机编排与清空撤销。
+- [声音雕塑 · XY 控制垫](https://tonejs.ndjp.net/#sculpt): 实时拖动调控 `FMSynth -> Filter -> FeedbackDelay` 串联效果链的滤波截止频率、FM 调制指数与延迟反馈，并同步生成可复制代码。
+- [使用手册](https://tonejs.ndjp.net/#docs): 涵盖安装、Hello Tone、Tone.Synth、时间、启动音频、调度、乐器、采样、效果、信号、AudioContext、性能、测试贡献与参考资料，多个代码块支持浏览器内直接试听。
+
+## 官方资源
+
+- [Tone.js API 文档](https://tonejs.github.io/docs/)
+- [Tone.js 在线示例](https://tonejs.github.io/examples/)
+- [Tone.js GitHub 仓库](https://github.com/Tonejs/Tone.js)
+- [Tone.js Wiki](https://github.com/Tonejs/Tone.js/wiki)

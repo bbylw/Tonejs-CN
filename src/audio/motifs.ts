@@ -1,11 +1,12 @@
-import * as Tone from 'tone';
+import type * as ToneType from 'tone';
 import { engine } from './engine';
+import { getLoadedTone, type ToneModule } from './toneLoader';
 
-let overtureSynth: Tone.PolySynth<Tone.FMSynth> | null = null;
-let overtureFilter: Tone.Filter | null = null;
-let overtureDelay: Tone.FeedbackDelay | null = null;
+let overtureSynth: ToneType.PolySynth<ToneType.FMSynth> | null = null;
+let overtureFilter: ToneType.Filter | null = null;
+let overtureDelay: ToneType.FeedbackDelay | null = null;
 
-function ensureOvertureSynth(): Tone.PolySynth<Tone.FMSynth> {
+function ensureOvertureSynth(Tone: ToneModule): ToneType.PolySynth<ToneType.FMSynth> {
   if (overtureSynth) return overtureSynth;
 
   const delay = new Tone.FeedbackDelay({
@@ -36,8 +37,9 @@ function ensureOvertureSynth(): Tone.PolySynth<Tone.FMSynth> {
 
 /** 开场动机：五个音上行的 FM 钟声，加一个低音铺底 */
 export function playOverture(): void {
-  if (Tone.getContext().state !== 'running') return;
-  const synth = ensureOvertureSynth();
+  const Tone = getLoadedTone();
+  if (!Tone || Tone.getContext().state !== 'running') return;
+  const synth = ensureOvertureSynth(Tone);
   const now = Tone.now() + 0.07;
   const melody: Array<[string, number, number, number]> = [
     ['E4', 0, 1.3, 0.62],

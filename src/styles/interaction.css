@@ -37,6 +37,11 @@
     font-size: 1.15rem;
   }
 
+  .seq-cell,
+  .seq-track-btn {
+    min-height: 44px;
+  }
+
   .seq-cell {
     height: 44px;
   }
