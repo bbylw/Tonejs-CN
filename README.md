@@ -19,7 +19,7 @@ npm install tone@next # 或者使用 next 版本
 使用 JavaScript 的 `import` 语法将 Tone.js 加入项目：
 
 ```js
-import * as Tone from "tone";
+import * as Tone from 'tone';
 ```
 
 # Hello Tone
@@ -29,7 +29,7 @@ import * as Tone from "tone";
 const synth = new Tone.Synth().toDestination();
 
 // 弹奏中央 C，持续一个八分音符的时值
-synth.triggerAttackRelease("C4", "8n");
+synth.triggerAttackRelease('C4', '8n');
 ```
 
 ## Tone.Synth
@@ -44,7 +44,7 @@ synth.triggerAttackRelease("C4", "8n");
 const synth = new Tone.Synth().toDestination();
 const now = Tone.now();
 // 立即触发起音
-synth.triggerAttack("C4", now);
+synth.triggerAttack('C4', now);
 // 等待一秒后触发释音
 synth.triggerRelease(now + 1);
 ```
@@ -62,9 +62,9 @@ synth.triggerRelease(now + 1);
 ```javascript
 const synth = new Tone.Synth().toDestination();
 const now = Tone.now();
-synth.triggerAttackRelease("C4", "8n", now);
-synth.triggerAttackRelease("E4", "8n", now + 0.5);
-synth.triggerAttackRelease("G4", "8n", now + 1);
+synth.triggerAttackRelease('C4', '8n', now);
+synth.triggerAttackRelease('E4', '8n', now + 0.5);
+synth.triggerAttackRelease('G4', '8n', now + 1);
 ```
 
 ## 时间
@@ -89,9 +89,9 @@ Tone.js 对 AudioContext 时间做了抽象。你不必把所有值都定义成�
 
 ```javascript
 // 为播放按钮绑定点击监听器
-document.querySelector("button")?.addEventListener("click", async () => {
+document.querySelector('button')?.addEventListener('click', async () => {
   await Tone.start();
-  console.log("音频已就绪");
+  console.log('音频已就绪');
 });
 ```
 
@@ -109,12 +109,12 @@ const synthA = new Tone.FMSynth().toDestination();
 const synthB = new Tone.AMSynth().toDestination();
 // 每个四分音符播放一个音符
 const loopA = new Tone.Loop((time) => {
-  synthA.triggerAttackRelease("C2", "8n", time);
-}, "4n").start(0);
+  synthA.triggerAttackRelease('C2', '8n', time);
+}, '4n').start(0);
 // 从 "8n" 处开始，在每拍的后半拍播放另一个音符
 const loopB = new Tone.Loop((time) => {
-  synthB.triggerAttackRelease("C4", "8n", time);
-}, "4n").start("8n");
+  synthB.triggerAttackRelease('C4', '8n', time);
+}, '4n').start('8n');
 // 当 Transport 启动时，所有循环都会开始
 Tone.getTransport().start();
 // 在 10 秒内逐渐加速到 800 bpm
@@ -134,12 +134,12 @@ Tone.getTransport().bpm.rampTo(800, 10);
 ```javascript
 const synth = new Tone.PolySynth(Tone.Synth).toDestination();
 const now = Tone.now();
-synth.triggerAttack("D4", now);
-synth.triggerAttack("F4", now + 0.5);
-synth.triggerAttack("A4", now + 1);
-synth.triggerAttack("C5", now + 1.5);
-synth.triggerAttack("E5", now + 2);
-synth.triggerRelease(["D4", "F4", "A4", "C5", "E5"], now + 4);
+synth.triggerAttack('D4', now);
+synth.triggerAttack('F4', now + 0.5);
+synth.triggerAttack('A4', now + 1);
+synth.triggerAttack('C5', now + 1.5);
+synth.triggerAttack('E5', now + 2);
+synth.triggerRelease(['D4', 'F4', 'A4', 'C5', 'E5'], now + 4);
 ```
 
 # 采样
@@ -147,9 +147,7 @@ synth.triggerRelease(["D4", "F4", "A4", "C5", "E5"], now + 4);
 声音生成并不局限于合成音色。你也可以加载一段采样，并以多种方式回放。`Tone.Player` 就是加载和播放音频文件的一种方式。
 
 ```javascript
-const player = new Tone.Player(
-  "https://tonejs.github.io/audio/berklee/gong_1.mp3"
-).toDestination();
+const player = new Tone.Player('https://tonejs.github.io/audio/berklee/gong_1.mp3').toDestination();
 await Tone.loaded();
 player.start();
 ```
@@ -165,16 +163,16 @@ player.start();
 ```javascript
 const sampler = new Tone.Sampler({
   urls: {
-    C4: "C4.mp3",
-    "D#4": "Ds4.mp3",
-    "F#4": "Fs4.mp3",
-    A4: "A4.mp3",
+    C4: 'C4.mp3',
+    'D#4': 'Ds4.mp3',
+    'F#4': 'Fs4.mp3',
+    A4: 'A4.mp3',
   },
   release: 1,
-  baseUrl: "https://tonejs.github.io/audio/salamander/",
+  baseUrl: 'https://tonejs.github.io/audio/salamander/',
 }).toDestination();
 await Tone.loaded();
-sampler.triggerAttackRelease(["Eb4", "G4", "Bb4"], 4);
+sampler.triggerAttackRelease(['Eb4', 'G4', 'Bb4'], 4);
 ```
 
 # 效果
@@ -183,7 +181,7 @@ sampler.triggerAttackRelease(["Eb4", "G4", "Bb4"], 4);
 
 ```javascript
 const player = new Tone.Player({
-  url: "https://tonejs.github.io/audio/berklee/gurgling_theremin_1.mp3",
+  url: 'https://tonejs.github.io/audio/berklee/gurgling_theremin_1.mp3',
   loop: true,
   autostart: true,
 });
@@ -197,10 +195,10 @@ player.connect(distortion);
 
 ```javascript
 const player = new Tone.Player({
-  url: "https://tonejs.github.io/audio/drum-samples/loops/ominous.mp3",
+  url: 'https://tonejs.github.io/audio/drum-samples/loops/ominous.mp3',
   autostart: true,
 });
-const filter = new Tone.Filter(400, "lowpass").toDestination();
+const filter = new Tone.Filter(400, 'lowpass').toDestination();
 const feedbackDelay = new Tone.FeedbackDelay(0.125, 0.5).toDestination();
 
 // 将播放器并行连接到反馈延迟和滤波器
@@ -221,11 +219,11 @@ player.connect(feedbackDelay);
 ```javascript
 const osc = new Tone.Oscillator().toDestination();
 // 从 "C4" 开始
-osc.frequency.value = "C4";
+osc.frequency.value = 'C4';
 // 在 2 秒内渐变到 "C2"
-osc.frequency.rampTo("C2", 2);
+osc.frequency.rampTo('C2', 2);
 // 启动振荡器，持续 2 秒
-osc.start().stop("+3");
+osc.start().stop('+3');
 ```
 
 # AudioContext

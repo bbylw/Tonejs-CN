@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { engine } from '../audio/engine';
 import { playOverture } from '../audio/motifs';
 import { useEngine } from '../hooks/useEngine';
@@ -17,18 +16,26 @@ function AudioPill({ full = false }: { full?: boolean }) {
   const snapshot = useEngine();
   const { status } = snapshot;
 
-  const labels: Record<typeof status, string> = {
+  const labels = {
     idle: '启动声音',
     running: '声音开启',
     muted: '已静音',
     error: '音频不可用',
-  };
-  const titles: Record<typeof status, string> = {
+  } as const;
+
+  const ariaLabels = {
+    idle: '启动声音',
+    running: '声音开启，点击静音',
+    muted: '已静音，点击恢复声音',
+    error: '音频不可用，点击重试',
+  } as const;
+
+  const titles = {
     idle: '点击启动浏览器音频引擎',
     running: '点击静音',
     muted: '点击恢复声音',
     error: snapshot.error ?? '音频启动失败，点击重试',
-  };
+  } as const;
 
   const handleClick = async () => {
     if (status === 'running') {
@@ -46,7 +53,7 @@ function AudioPill({ full = false }: { full?: boolean }) {
       className={`audio-pill audio-pill--${status}${full ? ' audio-pill--full' : ''}`}
       onClick={handleClick}
       title={titles[status]}
-      aria-label={status === 'running' ? '静音' : titles[status]}
+      aria-label={ariaLabels[status]}
     >
       <span className="audio-led" aria-hidden="true" />
       <span className="audio-pill-label">{labels[status]}</span>
@@ -62,7 +69,8 @@ function AudioPill({ full = false }: { full?: boolean }) {
 export function Header() {
   const [activeSection, setActiveSection] = useState('top');
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(
@@ -82,38 +90,47 @@ export function Header() {
     return () => observer.disconnect();
   }, []);
 
+  // 切回桌面布局时关闭已经打开的抽屉
   useEffect(() => {
-    if (!menuOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-        menuButtonRef.current?.focus();
+    const desktop = window.matchMedia('(min-width: 981px)');
+    const handleChange = () => {
+      if (desktop.matches) {
+        const dialog = dialogRef.current;
+        if (dialog?.open) dialog.close();
       }
     };
-    const desktop = window.matchMedia('(min-width: 981px)');
-    const handleResize = () => {
-      if (desktop.matches) setMenuOpen(false);
-    };
-    window.addEventListener('keydown', handleKey);
-    desktop.addEventListener('change', handleResize);
+    desktop.addEventListener('change', handleChange);
+    return () => desktop.removeEventListener('change', handleChange);
+  }, []);
 
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKey);
-      desktop.removeEventListener('change', handleResize);
-    };
-  }, [menuOpen]);
+  const openMenu = () => {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    setMenuOpen(true);
+    // 把初始焦点放在关闭按钮上，后续焦点由原生 dialog 自动约束
+    closeButtonRef.current?.focus();
+  };
 
-  const closeMenu = () => setMenuOpen(false);
+  const closeMenu = () => {
+    const dialog = dialogRef.current;
+    if (dialog?.open) dialog.close();
+  };
+
+  const toggleMenu = () => {
+    if (dialogRef.current?.open) closeMenu();
+    else openMenu();
+  };
+
+  const handleDialogClick = (event: ReactMouseEvent<HTMLDialogElement>) => {
+    if (event.target === event.currentTarget) closeMenu();
+  };
 
   return (
     <>
       <header className="site-header">
         <div className="container header-inner">
-          <a className="brand" href="#top" aria-label="Tone.js，回到顶部" onClick={closeMenu}>
+          <a className="brand" href="#top" aria-label="Tone.js，回到顶部">
             <WaveMark className="brand-mark" />
             <span className="brand-word">Tone.js</span>
           </a>
@@ -134,13 +151,13 @@ export function Header() {
           <div className="header-actions">
             <AudioPill />
             <button
-              ref={menuButtonRef}
               type="button"
               className="menu-toggle"
               aria-label={menuOpen ? '关闭导航菜单' : '打开导航菜单'}
+              aria-haspopup="dialog"
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={toggleMenu}
             >
               {menuOpen ? <CloseIcon /> : <MenuIcon />}
             </button>
@@ -148,30 +165,51 @@ export function Header() {
         </div>
       </header>
 
-      {menuOpen
-        ? createPortal(
-            <div id="mobile-menu" className="mobile-menu">
-              <nav className="mobile-nav" aria-label="移动端导航">
-                {NAV_ITEMS.map((item, index) => (
-                  <a
-                    key={item.id}
-                    href={`#${item.id}`}
-                    className={`mobile-nav-link${activeSection === item.id ? ' is-active' : ''}`}
-                    onClick={closeMenu}
-                  >
-                    <span className="mobile-nav-index">{String(index + 1).padStart(2, '0')}</span>
-                    <span>{item.label}</span>
-                  </a>
-                ))}
-              </nav>
-              <div className="mobile-menu-footer">
-                <AudioPill full />
-                <p>戴上耳机，或者把音量调低一点再开始。</p>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+      <dialog
+        ref={dialogRef}
+        id="mobile-menu"
+        className="mobile-menu"
+        aria-label="导航菜单"
+        onClick={handleDialogClick}
+        onClose={() => setMenuOpen(false)}
+      >
+        <div className="mobile-menu-inner">
+          <div className="mobile-menu-top">
+            <a className="brand" href="#top" aria-label="Tone.js，回到顶部" onClick={closeMenu}>
+              <WaveMark className="brand-mark" />
+              <span className="brand-word">Tone.js</span>
+            </a>
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className="mobile-menu-close"
+              aria-label="关闭导航菜单"
+              onClick={closeMenu}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+
+          <nav className="mobile-nav" aria-label="移动端导航">
+            {NAV_ITEMS.map((item, index) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className={`mobile-nav-link${activeSection === item.id ? ' is-active' : ''}`}
+                onClick={closeMenu}
+              >
+                <span className="mobile-nav-index">{String(index + 1).padStart(2, '0')}</span>
+                <span>{item.label}</span>
+              </a>
+            ))}
+          </nav>
+
+          <div className="mobile-menu-footer">
+            <AudioPill full />
+            <p>戴上耳机，或者把音量调低一点再开始。</p>
+          </div>
+        </div>
+      </dialog>
     </>
   );
 }

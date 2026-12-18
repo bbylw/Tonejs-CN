@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import * as Tone from 'tone';
 import { engine } from '../audio/engine';
 import {
@@ -291,6 +299,10 @@ export function RhythmSection() {
 
   const glowDuration = Math.round((60 / bpm) * 1000) / 4;
   const swingPercent = Math.round(swing * 100);
+  const bpmId = useId();
+  const swingId = useId();
+  const bpmProgress = ((bpm - 72) / (170 - 72)) * 100;
+  const swingProgress = (swingPercent / 60) * 100;
 
   return (
     <section id="rhythm" className="section rhythm-section" aria-labelledby="rhythm-title">
@@ -355,42 +367,50 @@ export function RhythmSection() {
                 <span>{isPlaying ? '停止节奏' : starting ? '准备中…' : '播放节奏'}</span>
               </button>
 
-              <label className="seq-slider">
-                <span className="seq-slider-head">
-                  <span>速度</span>
-                  <strong>
-                    {bpm} <small>BPM</small>
-                  </strong>
-                </span>
+              <div className="seq-slider">
+                <div className="seq-slider-head">
+                  <label htmlFor={bpmId}>速度</label>
+                  <output htmlFor={bpmId}>
+                    <strong>
+                      {bpm} <small>BPM</small>
+                    </strong>
+                  </output>
+                </div>
                 <input
+                  id={bpmId}
                   type="range"
                   min={72}
                   max={170}
                   step={1}
                   value={bpm}
                   onChange={(event) => updateBpm(Number(event.target.value))}
-                  aria-label="速度（每分钟拍数）"
+                  aria-valuetext={`${bpm} BPM`}
+                  style={{ '--slider-progress': `${bpmProgress}%` } as CSSProperties}
                 />
-              </label>
+              </div>
 
-              <label className="seq-slider seq-slider--swing">
-                <span className="seq-slider-head">
-                  <span>摇摆</span>
-                  <strong>
-                    {swingPercent}
-                    <small>%</small>
-                  </strong>
-                </span>
+              <div className="seq-slider seq-slider--swing">
+                <div className="seq-slider-head">
+                  <label htmlFor={swingId}>摇摆</label>
+                  <output htmlFor={swingId}>
+                    <strong>
+                      {swingPercent}
+                      <small>%</small>
+                    </strong>
+                  </output>
+                </div>
                 <input
+                  id={swingId}
                   type="range"
                   min={0}
                   max={60}
                   step={1}
                   value={swingPercent}
                   onChange={(event) => updateSwing(Number(event.target.value) / 100)}
-                  aria-label="摇摆程度（百分比）"
+                  aria-valuetext={`${swingPercent}%`}
+                  style={{ '--slider-progress': `${swingProgress}%` } as CSSProperties}
                 />
-              </label>
+              </div>
 
               <div className="seq-tools">
                 <button type="button" className="seq-tool-btn" onClick={handleRandom}>
@@ -408,12 +428,7 @@ export function RhythmSection() {
           <p className="seq-swipe-hint">在网格上左右滑动，查看全部 16 步。</p>
 
           <div className="seq-body">
-            <div
-              className="seq-grid-scroll"
-              tabIndex={0}
-              role="group"
-              aria-label="可横向滚动的十六步音序网格"
-            >
+            <div className="seq-grid-scroll" tabIndex={0} role="region" aria-label="十六步音序网格">
               <div className="seq-grid">
                 <div className="seq-row seq-row--head" aria-hidden="true">
                   <div className="seq-track-head seq-track-head--empty">轨道</div>

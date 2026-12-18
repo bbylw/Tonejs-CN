@@ -37,6 +37,23 @@ export function Scope({
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame = 0;
     let visible = true;
+    let cssWidth = 1;
+    let cssHeight = 1;
+    let dpr = 1;
+
+    // 只在尺寸变化时读取布局并调整画布分辨率，绘制循环中不再触发布局读取
+    const measure = () => {
+      const rect = canvas.getBoundingClientRect();
+      cssWidth = Math.max(1, rect.width);
+      cssHeight = Math.max(1, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelWidth = Math.round(cssWidth * dpr);
+      const pixelHeight = Math.round(cssHeight * dpr);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+    };
 
     const tracePath = (points: Array<{ x: number; y: number }>, closeToBaseline: number) => {
       ctx.beginPath();
@@ -59,17 +76,6 @@ export function Scope({
       if (!visible) {
         frame = 0;
         return;
-      }
-      const rect = canvas.getBoundingClientRect();
-      const cssWidth = Math.max(1, rect.width);
-      const cssHeight = Math.max(1, rect.height);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const pixelWidth = Math.round(cssWidth * dpr);
-      const pixelHeight = Math.round(cssHeight * dpr);
-
-      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-        canvas.width = pixelWidth;
-        canvas.height = pixelHeight;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cssWidth, cssHeight);
@@ -164,6 +170,11 @@ export function Scope({
       frame = requestAnimationFrame(draw);
     };
 
+    measure();
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(canvas);
+    window.addEventListener('resize', measure);
+
     // 示波器滚出视口时暂停绘制，回到视口再继续
     const observer = new IntersectionObserver(
       (entries) => {
@@ -179,6 +190,8 @@ export function Scope({
     frame = requestAnimationFrame(draw);
     return () => {
       observer.disconnect();
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', measure);
       if (frame) cancelAnimationFrame(frame);
     };
   }, [area, color, grid, idleMotion, lineWidth]);

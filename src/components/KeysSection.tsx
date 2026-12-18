@@ -511,12 +511,7 @@ export function KeysSection() {
               </div>
             </div>
 
-            <div
-              className="piano-scroll"
-              tabIndex={0}
-              role="group"
-              aria-label="可横向滚动的钢琴键盘"
-            >
+            <div className="piano-scroll" tabIndex={0} role="region" aria-label="钢琴键盘">
               <div className="piano">
                 <div className="piano-whites">
                   {KEYBOARD_WHITE_KEYS.map(({ semi, computerKey }) => {

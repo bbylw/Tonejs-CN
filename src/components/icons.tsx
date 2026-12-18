@@ -32,6 +32,22 @@ export function StopIcon(props: IconProps) {
   );
 }
 
+export function PauseIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="1em"
+      height="1em"
+      fill="currentColor"
+      aria-hidden="true"
+      {...props}
+    >
+      <rect x="6.5" y="5.5" width="4" height="13" rx="1.4" />
+      <rect x="13.5" y="5.5" width="4" height="13" rx="1.4" />
+    </svg>
+  );
+}
+
 export function ReplayIcon(props: IconProps) {
   return (
     <svg

@@ -1,0 +1,107 @@
+/* ---------- 触屏目标尺寸：保证交互控件至少 44px ---------- */
+
+@media (pointer: coarse) {
+  .brand {
+    min-height: 44px;
+  }
+
+  .audio-pill {
+    min-height: 44px;
+  }
+
+  .audio-pill--full {
+    min-height: 54px;
+  }
+
+  .menu-toggle,
+  .mobile-menu-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .code-action {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+
+  .keys-demo-btn,
+  .seq-preset,
+  .seq-tool-btn,
+  .sculpt-preset {
+    min-height: 44px;
+  }
+
+  .octave-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 1.15rem;
+  }
+
+  .seq-cell {
+    height: 44px;
+  }
+
+  .seq-slider input[type='range'] {
+    height: 44px;
+  }
+
+  .footer-install button {
+    min-height: 44px;
+  }
+
+  .footer-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .docs-toc-link {
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* ---------- 减少动态效果：只停用位移与持续动画，保留颜色反馈 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .skip-link {
+    transition: none;
+  }
+
+  .btn,
+  .audio-pill,
+  .brand-mark,
+  .piano-key,
+  .seq-play,
+  .seq-cell,
+  .seq-preset,
+  .sculpt-preset,
+  .sculpt-node {
+    transition-property: background-color, color, border-color, box-shadow, opacity;
+  }
+
+  .btn-primary:hover:not(:disabled),
+  .btn-primary:active:not(:disabled),
+  .btn-ghost:hover,
+  .btn-ghost:active,
+  .audio-pill:hover,
+  .audio-pill:active,
+  .brand:hover .brand-mark,
+  .seq-play:hover:not(:disabled),
+  .seq-play:active:not(:disabled),
+  .seq-cell.is-current,
+  .sculpt-preset:hover,
+  .sculpt-flow.is-live .sculpt-node,
+  .piano-key--white.is-active,
+  .piano-key--black.is-active {
+    transform: none;
+  }
+
+  .sculpt-puck {
+    transition: none;
+  }
+}

@@ -130,15 +130,17 @@ osc.start().stop("+3");`;
 
 function DocHeading({ id, num, title }: { id: string; num: string; title: string }) {
   return (
-    <h3 id={id} data-doc-section className="doc-heading">
-      <a className="doc-heading-link" href={`#${id}`} aria-label={`链接到「${title}」`}>
-        <span className="doc-heading-num">{num}</span>
-        <span>{title}</span>
-        <span className="doc-heading-hash" aria-hidden="true">
-          #
+    <div className="doc-heading-row">
+      <h3 id={id} className="doc-heading">
+        <span className="doc-heading-num" aria-hidden="true">
+          {num}
         </span>
+        <span>{title}</span>
+      </h3>
+      <a className="doc-heading-hash" href={`#${id}`} aria-label={`链接到「${title}」`}>
+        #
       </a>
-    </h3>
+    </div>
   );
 }
 
@@ -163,18 +165,22 @@ export function DocsSection() {
   const [activeId, setActiveId] = useState('doc-install');
 
   useEffect(() => {
-    const headings = Array.from(document.querySelectorAll<HTMLElement>('[data-doc-section]'));
-    if (headings.length === 0) return;
+    const sections = Array.from(
+      document.querySelectorAll<HTMLElement>('.doc-section[aria-labelledby]'),
+    );
+    if (sections.length === 0) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) setActiveId(entry.target.id);
+          if (!entry.isIntersecting) return;
+          const id = entry.target.getAttribute('aria-labelledby');
+          if (id) setActiveId(id);
         });
       },
       { rootMargin: '-16% 0px -72% 0px', threshold: 0 },
     );
-    headings.forEach((heading) => observer.observe(heading));
+    sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
   }, []);
 
@@ -373,6 +379,7 @@ export function DocsSection() {
                 </p>
                 <div className="doc-table-wrap">
                   <table className="doc-table">
+                    <caption className="visually-hidden">常见时间编码及其含义</caption>
                     <thead>
                       <tr>
                         <th scope="col">写法</th>

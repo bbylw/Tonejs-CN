@@ -10,7 +10,7 @@ import { SculptSection } from './components/SculptSection';
 export default function App() {
   return (
     <div className="site">
-      <a className="skip-link" href="#main">
+      <a className="skip-link" href="#hero-title">
         跳到主要内容
       </a>
       <Header />

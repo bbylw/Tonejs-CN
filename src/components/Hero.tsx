@@ -60,7 +60,7 @@ export function Hero() {
             <span className="hero-version">Tone.js v15</span>
           </div>
 
-          <h1 id="hero-title" className="hero-title">
+          <h1 id="hero-title" className="hero-title" tabIndex={-1}>
             <span className="hero-line">
               <span>把浏览器</span>
             </span>

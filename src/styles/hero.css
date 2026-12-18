@@ -44,7 +44,6 @@
   align-items: center;
   gap: 10px;
   margin-bottom: clamp(20px, 2.6vw, 30px);
-  animation: hero-rise 0.78s cubic-bezier(0.2, 0.85, 0.25, 1) both;
 }
 
 .hero-badge {
@@ -88,25 +87,18 @@
   letter-spacing: -0.055em;
 }
 
+.hero-title:focus-visible {
+  border-radius: 0.12em;
+  outline: 3px solid var(--blue);
+  outline-offset: 0.08em;
+}
+
 .hero-line {
   display: block;
 }
 
 .hero-line > span {
   display: inline-block;
-  animation: hero-rise 0.82s cubic-bezier(0.2, 0.85, 0.25, 1) both;
-}
-
-.hero-line:nth-child(1) > span {
-  animation-delay: 0.08s;
-}
-
-.hero-line:nth-child(2) > span {
-  animation-delay: 0.17s;
-}
-
-.hero-line:nth-child(3) > span {
-  animation-delay: 0.26s;
 }
 
 .hero-highlight {
@@ -125,7 +117,6 @@
   color: var(--ink-70);
   font-size: clamp(1rem, 1.22vw, 1.14rem);
   line-height: 1.85;
-  animation: hero-rise 0.82s cubic-bezier(0.2, 0.85, 0.25, 1) 0.36s both;
 }
 
 .hero-cta-row {
@@ -134,7 +125,6 @@
   align-items: center;
   gap: 13px;
   margin-bottom: 17px;
-  animation: hero-rise 0.82s cubic-bezier(0.2, 0.85, 0.25, 1) 0.44s both;
 }
 
 .hero-start {
@@ -145,7 +135,6 @@
   color: var(--ink-55);
   font-size: 13px;
   line-height: 1.65;
-  animation: hero-rise 0.82s cubic-bezier(0.2, 0.85, 0.25, 1) 0.5s both;
 }
 
 .hero-hint.is-error {
@@ -156,7 +145,55 @@
 .hero-visual {
   position: relative;
   min-width: 0;
-  animation: hero-deck-in 0.92s cubic-bezier(0.2, 0.85, 0.25, 1) 0.22s both;
+}
+
+/* 只在允许动态效果时播放入场动画；未开启时保持最终静态布局 */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-badge-row {
+    animation: hero-rise 0.78s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  }
+
+  .hero-line {
+    --hero-stagger: 0.09s;
+    animation: hero-rise 0.82s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+    animation-delay: 0.08s;
+  }
+
+  @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+    .hero-line {
+      animation-delay: calc((sibling-index() - 1) * var(--hero-stagger) + 0.08s);
+    }
+  }
+
+  @supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+    .hero-line:nth-child(1) {
+      animation-delay: 0.08s;
+    }
+
+    .hero-line:nth-child(2) {
+      animation-delay: 0.17s;
+    }
+
+    .hero-line:nth-child(3) {
+      animation-delay: 0.26s;
+    }
+  }
+
+  .hero-lead {
+    animation: hero-rise 0.82s cubic-bezier(0.2, 0.85, 0.25, 1) 0.36s both;
+  }
+
+  .hero-cta-row {
+    animation: hero-rise 0.82s cubic-bezier(0.2, 0.85, 0.25, 1) 0.44s both;
+  }
+
+  .hero-hint {
+    animation: hero-rise 0.82s cubic-bezier(0.2, 0.85, 0.25, 1) 0.5s both;
+  }
+
+  .hero-visual {
+    animation: hero-deck-in 0.92s cubic-bezier(0.2, 0.85, 0.25, 1) 0.22s both;
+  }
 }
 
 .scope-deck {

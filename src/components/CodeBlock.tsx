@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { copyText } from '../lib/clipboard';
-import { highlightCode, type CodeLanguage } from '../lib/highlight';
+import { tokenizeCode, type CodeLanguage } from '../lib/highlight';
 import { PlayIcon } from './icons';
 
 interface CodeBlockProps {
@@ -56,7 +56,7 @@ export function CodeBlock({
 
   const copyLabel =
     copyState === 'copied' ? '已复制' : copyState === 'failed' ? '复制失败' : '复制代码';
-  const html = highlightCode(code, language);
+  const tokens = tokenizeCode(code, language);
   const codeLabel = label ?? (language === 'bash' ? '终端' : 'JavaScript');
 
   return (
@@ -72,19 +72,29 @@ export function CodeBlock({
               className="code-action code-action--run"
               onClick={handleRun}
               disabled={running}
-              aria-label={`${runLabel}这段示例`}
+              aria-label={running ? '播放中' : `${runLabel}这段示例`}
             >
               <PlayIcon />
               <span>{running ? '播放中' : runLabel}</span>
             </button>
           ) : null}
-          <button type="button" className="code-action" onClick={handleCopy} aria-label="复制代码">
+          <button type="button" className="code-action" onClick={handleCopy}>
             <span aria-live="polite">{copyLabel}</span>
           </button>
         </div>
       </div>
       <pre className="code-pre" tabIndex={0} role="region" aria-label={`${codeLabel}代码`}>
-        <code dangerouslySetInnerHTML={{ __html: html }} />
+        <code>
+          {tokens.map((token, index) =>
+            token.type === 'plain' ? (
+              token.value
+            ) : (
+              <span key={index} className={`tok-${token.type}`}>
+                {token.value}
+              </span>
+            ),
+          )}
+        </code>
       </pre>
     </div>
   );

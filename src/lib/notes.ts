@@ -41,5 +41,5 @@ export function noteToMidi(note: string): number {
 }
 
 export function sortNotes(notes: string[]): string[] {
-  return [...notes].sort((a, b) => noteToMidi(a) - noteToMidi(b));
+  return notes.toSorted((a, b) => noteToMidi(a) - noteToMidi(b));
 }

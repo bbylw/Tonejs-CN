@@ -79,8 +79,16 @@ export function Footer() {
                 <code>
                   <span aria-hidden="true">$</span> pnpm add tone
                 </code>
-                <button type="button" onClick={handleCopy} aria-label="复制安装命令">
-                  {copied === 'copied' ? '已复制' : copied === 'failed' ? '复制失败' : '复制'}
+                <button type="button" onClick={handleCopy}>
+                  {copied === 'copied' ? (
+                    '已复制'
+                  ) : copied === 'failed' ? (
+                    '复制失败'
+                  ) : (
+                    <>
+                      复制<span className="visually-hidden">安装命令</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -111,7 +119,7 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <a className="footer-brand" href="#top" aria-label="回到页面顶部">
+          <a className="footer-brand" href="#top" aria-label="Tone.js，回到页面顶部">
             <WaveMark className="footer-mark" />
             <span>Tone.js</span>
           </a>
